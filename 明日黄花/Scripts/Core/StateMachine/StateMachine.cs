@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using Godot;
 
@@ -157,58 +158,59 @@ public partial class StateMachine<TState, TTrigger> where TState : notnull where
             file.StoreString(graph);
     }
 
-    public class StateFactory(StateMachine<TState, TTrigger> stateMachine)
+    public class StateFactory(StateMachine<TState, TTrigger> stateMachine) : IDictionary<TState, IState<TState, TTrigger>>
     {
-        protected Stateless.StateMachine<TState, TTrigger> StateMachine => stateMachine.stateMachine;
-
         public Dictionary<TState, IState<TState, TTrigger>> StateDictionary { get; } = new();
 
-        public IState<TState, TTrigger> this[TState stateType]
-        {
-            get => GetState(stateType);
-            set => SetState(stateType, value);
-        }
+        protected Stateless.StateMachine<TState, TTrigger> StateMachine => stateMachine.stateMachine;
 
-        public virtual void AddState(TState stateType, IState<TState, TTrigger> state)
+        public ICollection<TState> Keys => StateDictionary.Keys;
+
+        public ICollection<IState<TState, TTrigger>> Values => StateDictionary.Values;
+
+        public int Count => StateDictionary.Count;
+
+        public bool IsReadOnly => false;
+
+        public IState<TState, TTrigger> this[TState key]
         {
-            if (StateDictionary.TryAdd(stateType, state))
+            get => StateDictionary[key];
+            set
             {
-                var config = StateMachine.Configure(stateType)
-                .OnEntry(() => this[stateType].Enter())
-                .OnEntry(transition => this[stateType].Enter(transition))
-                .OnExit(() => this[stateType].Exit())
-                .OnExit(transition => this[stateType].Exit(transition));
+                if (ContainsKey(key))
+                    StateDictionary[key] = value;
+                else Add(key, value);
             }
         }
 
-        public void SetState(TState stateType, IState<TState, TTrigger> state)
-        {
-            if (StateDictionary.ContainsKey(stateType))
-                StateDictionary[stateType] = state;
-            else
-                AddState(stateType, state);
-        }
-
-        public IState<TState, TTrigger> GetState(TState stateType)
-        {
-            if (!StateDictionary.TryGetValue(stateType, out var state))
-                throw new KeyNotFoundException($"State {stateType} not found.");
-            return state;
-        }
-
-        public bool TryGetState(TState stateType, [MaybeNullWhen(false)] out IState<TState, TTrigger> state)
-        {
-            return StateDictionary.TryGetValue(stateType, out state);
-        }
 
         public void Clear()
         {
             StateDictionary.Clear();
         }
 
-        public bool RemoveState(TState stateType)
+        public void Add(TState key, IState<TState, TTrigger> value)
         {
-            return StateDictionary.Remove(stateType);
+            StateDictionary.Add(key, value);
+            var config = StateMachine.Configure(key).OnEntry(() => this[key].Enter()).OnEntry(t => this[key].Enter(t.Source, t.Trigger, t.Destination)).OnExit(() => this[key].Exit()).OnExit(t => this[key].Exit(t.Source, t.Trigger, t.Destination));
         }
+
+        public bool ContainsKey(TState key) => StateDictionary.ContainsKey(key);
+
+        public bool Remove(TState key) => StateDictionary.Remove(key);
+
+        public bool TryGetValue(TState key, [MaybeNullWhen(false)] out IState<TState, TTrigger> value) => StateDictionary.TryGetValue(key, out value);
+
+        public void Add(KeyValuePair<TState, IState<TState, TTrigger>> item) => Add(item.Key, item.Value);
+
+        public bool Contains(KeyValuePair<TState, IState<TState, TTrigger>> item) => StateDictionary.Contains(item);
+
+        public void CopyTo(KeyValuePair<TState, IState<TState, TTrigger>>[] array, int arrayIndex) => ((IDictionary<TState, IState<TState, TTrigger>>)StateDictionary).CopyTo(array, arrayIndex);
+
+        public bool Remove(KeyValuePair<TState, IState<TState, TTrigger>> item) => ((IDictionary<TState, IState<TState, TTrigger>>)StateDictionary).Remove(item);
+
+        public IEnumerator<KeyValuePair<TState, IState<TState, TTrigger>>> GetEnumerator() => StateDictionary.GetEnumerator();
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

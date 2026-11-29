@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://d3nqhkrg5prfs"]
+
+[ext_resource type="Script" uid="uid://cc56f0t1xdlm0" path="res://Scripts/Player/Player.cs" id="1_rpqav"]
+[ext_resource type="Script" uid="uid://dc5htwphatk2e" path="res://Scripts/Player/StateMachine/PlayerStateMachine.cs" id="2_kyqiw"]
+
+[node name="Player" type="Node2D" unique_id=630755512]
+script = ExtResource("1_rpqav")
+
+[node name="StateMachine" type="Node" parent="." unique_id=1868242930]
+script = ExtResource("2_kyqiw")

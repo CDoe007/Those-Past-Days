@@ -1,11 +1,14 @@
 #if GODOT4
 
+using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using Godot;
 
 namespace Core.StateMachine.Godot;
 
 public abstract partial class GodotStateMachine<TState, TTrigger> : Node where TState : notnull where TTrigger : notnull
 {
+
     public enum UpdateMode
     {
         Idle,
@@ -21,9 +24,7 @@ public abstract partial class GodotStateMachine<TState, TTrigger> : Node where T
 
     protected StateMachine<TState, TTrigger> stateMachine;
 
-    protected double delta;
-
-    public StateMachine<TState, TTrigger>.StateFactory Factory { get; private set; }
+    public GodotStateFactory Factory { get; private set; }
 
     protected abstract TState defaultState { get; }
 
@@ -41,22 +42,18 @@ public abstract partial class GodotStateMachine<TState, TTrigger> : Node where T
 
     public GodotStateMachine()
     {
-        var wrapper = new StateMachine<TState, TTrigger>(defaultState);
-        var factory = new GodotStateFactory(this, wrapper);
-        wrapper.SetFactory(factory);
-
-        Factory = factory;
-        stateMachine = wrapper;
+        stateMachine = new(defaultState);
+        Factory = new(this);
     }
+
+    double delta;
 
     /// <summary>推进一帧（内部调用 Stateless 的 Activate，当前状态的 OnActivate 会执行 TickState）。</summary>
-    public void Update(double newDelta)
+    public void Update(double delta)
     {
-        delta = newDelta;
+        this.delta = delta;
         stateMachine.Activate();
     }
-
-    internal double Delta => delta;
 
     public TState CurrentState => stateMachine.CurrentState;
 
@@ -166,33 +163,87 @@ public abstract partial class GodotStateMachine<TState, TTrigger> : Node where T
     }
 
 
-    public class GodotStateFactory : StateMachine<TState, TTrigger>.StateFactory
+    public class GodotStateFactory(GodotStateMachine<TState, TTrigger> stateMachine) : IDictionary<TState, IGodotState<TState, TTrigger>>
     {
-        readonly GodotStateMachine<TState, TTrigger> owner;
+        GodotStateMachine<TState, TTrigger> StateMachine = stateMachine;
 
-        public GodotStateFactory(GodotStateMachine<TState, TTrigger> owner, StateMachine<TState, TTrigger> wrapper) : base(wrapper)
+        StateMachine<TState, TTrigger>.StateFactory Factory = stateMachine.stateMachine.Factory;
+
+        public ICollection<TState> Keys => Factory.Keys;
+
+        public ICollection<IGodotState<TState, TTrigger>> Values
         {
-            this.owner = owner;
+            get
+            {
+                var values = new List<IGodotState<TState, TTrigger>>(Factory.Count);
+                foreach (var value in Factory.Values)
+                    values.Add((IGodotState<TState, TTrigger>)value);
+                return values;
+            }
         }
 
-        public new IGodotState<TState, TTrigger> this[TState stateType]
+        public int Count => Factory.Count;
+
+        public bool IsReadOnly => false;
+
+        public IGodotState<TState, TTrigger> this[TState key]
         {
-            get => (IGodotState<TState, TTrigger>)GetState(stateType);
-            set => SetState(stateType, value);
+            get => (IGodotState<TState, TTrigger>)Factory[key];
+            set
+            {
+                if (ContainsKey(key))
+                    Factory[key] = value;
+                else Add(key, value);
+            }
         }
 
-        public override void AddState(TState stateType, IState<TState, TTrigger> state)
-        {
-            if (!StateDictionary.TryAdd(stateType, state))
-                return;
 
-            StateMachine.Configure(stateType)
-                .OnEntry(() => this[stateType].Enter())
-                .OnEntry(transition => this[stateType].Enter(transition))
-                .OnExit(() => this[stateType].Exit())
-                .OnExit(transition => this[stateType].Exit(transition))
-                .OnActivate(() => this[stateType].Update(owner.Delta));
+        public void Clear()
+        {
+            Factory.Clear();
         }
+
+        public void Add(TState key, IGodotState<TState, TTrigger> value)
+        {
+            Factory.Add(key, value);
+            StateMachine.stateMachine.SetOnActivate(key, () => ((IGodotState<TState, TTrigger>)Factory[key]).Update(StateMachine.delta));
+        }
+
+        public bool ContainsKey(TState key) => Factory.ContainsKey(key);
+
+        public bool Remove(TState key) => Factory.Remove(key);
+
+        public bool TryGetValue(TState key, [MaybeNullWhen(false)] out IGodotState<TState, TTrigger> value)
+        {
+            if (Factory.TryGetValue(key, out var state))
+            {
+                value = (IGodotState<TState, TTrigger>)state;
+                return true;
+            }
+
+            value = null;
+            return false;
+        }
+
+        public void Add(KeyValuePair<TState, IGodotState<TState, TTrigger>> item) => Add(item.Key, item.Value);
+
+        public bool Contains(KeyValuePair<TState, IGodotState<TState, TTrigger>> item) => Factory.Contains(new KeyValuePair<TState, IState<TState, TTrigger>>(item.Key, item.Value));
+
+        public void CopyTo(KeyValuePair<TState, IGodotState<TState, TTrigger>>[] array, int arrayIndex)
+        {
+            foreach (var pair in Factory)
+                array[arrayIndex++] = new(pair.Key, (IGodotState<TState, TTrigger>)pair.Value);
+        }
+
+        public bool Remove(KeyValuePair<TState, IGodotState<TState, TTrigger>> item) => Remove(item.Key);
+
+        public IEnumerator<KeyValuePair<TState, IGodotState<TState, TTrigger>>> GetEnumerator()
+        {
+            foreach (var pair in Factory)
+                yield return new(pair.Key, (IGodotState<TState, TTrigger>)pair.Value);
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }
 #endif
