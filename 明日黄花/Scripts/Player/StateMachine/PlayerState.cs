@@ -1,5 +1,9 @@
 public enum PlayerState
 {
+    Ground,
     Idle,
-    Run
+    Run,
+    Airborne,
+    Jump,
+    Fall,
 }

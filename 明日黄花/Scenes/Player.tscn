@@ -2,9 +2,40 @@
 
 [ext_resource type="Script" uid="uid://cc56f0t1xdlm0" path="res://Scripts/Player/Player.cs" id="1_rpqav"]
 [ext_resource type="Script" uid="uid://dc5htwphatk2e" path="res://Scripts/Player/StateMachine/PlayerStateMachine.cs" id="2_kyqiw"]
+[ext_resource type="Script" uid="uid://bnl2nm58jfpoj" path="res://Scripts/Player/StateMachine/States/Ground.cs" id="3_5ixxa"]
+[ext_resource type="Script" uid="uid://d2ypnxn5qtca7" path="res://Scripts/Player/StateMachine/States/Idle.cs" id="3_gntrk"]
+[ext_resource type="Script" uid="uid://bx1i0gu70x6kp" path="res://Scripts/Player/StateMachine/States/Run.cs" id="5_nn08x"]
+[ext_resource type="Script" uid="uid://cpny5kjnh5iha" path="res://Scripts/Player/StateMachine/States/Airborne.cs" id="6_nn08x"]
+[ext_resource type="Script" uid="uid://bifiaf6jjineb" path="res://Scripts/Player/StateMachine/States/Fall.cs" id="7_bhhdu"]
+[ext_resource type="Script" uid="uid://cwf5kcda1ttn0" path="res://Scripts/Player/StateMachine/States/Jump.cs" id="8_megsn"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3f5jr"]
 
 [node name="Player" type="Node2D" unique_id=630755512]
 script = ExtResource("1_rpqav")
 
 [node name="StateMachine" type="Node" parent="." unique_id=1868242930]
 script = ExtResource("2_kyqiw")
+
+[node name="Ground" type="Node" parent="StateMachine" unique_id=1093574548]
+script = ExtResource("3_5ixxa")
+
+[node name="Idle" type="Node" parent="StateMachine/Ground" unique_id=2021872712]
+script = ExtResource("3_gntrk")
+
+[node name="Run" type="Node" parent="StateMachine/Ground" unique_id=243529806]
+script = ExtResource("5_nn08x")
+
+[node name="Airborne" type="Node" parent="StateMachine" unique_id=1038154704]
+script = ExtResource("6_nn08x")
+
+[node name="Fall" type="Node" parent="StateMachine/Airborne" unique_id=639676538]
+script = ExtResource("7_bhhdu")
+
+[node name="Jump" type="Node" parent="StateMachine/Airborne" unique_id=1755494447]
+script = ExtResource("8_megsn")
+
+[node name="CharacterBody2D" type="CharacterBody2D" parent="." unique_id=43541907]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CharacterBody2D" unique_id=1442492635]
+shape = SubResource("CapsuleShape2D_3f5jr")

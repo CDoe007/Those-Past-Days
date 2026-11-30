@@ -1,9 +1,21 @@
 public partial class Player : Node2D
 {
-    PlayerStateMachine? playerStateMachine;
+    #region Nodes
+    PlayerStateMachine? stateMachine;
+    CharacterBody2D? body;
+    #endregion
+
+    #region 对外输出参数
+    public PlayerStateMachine StateMachine => stateMachine!;
+    public CharacterBody2D Body => body!;
+    public Vector2 Speed;
+    public Facings Facing;
+    #endregion
     public override void _Ready()
     {
-        playerStateMachine = GetNode<PlayerStateMachine>("StateMachine");
-        playerStateMachine.Setup(this);
+        stateMachine = GetNode<PlayerStateMachine>("StateMachine");
+        stateMachine.Setup(this);
+        body = GetNode<CharacterBody2D>("CharacterBody2D");
     }
+
 }

@@ -1,6 +1,6 @@
-using System.ComponentModel.DataAnnotations;
 using Core.StateMachine.Godot;
 
+[GlobalClass]
 public abstract partial class PlayerStateBase : Node, IGodotState<PlayerState, PlayerTrigger>
 {
     public abstract PlayerState State { get; }
@@ -8,6 +8,8 @@ public abstract partial class PlayerStateBase : Node, IGodotState<PlayerState, P
     Player? player;
 
     public Player Player => player!;
+
+    public CharacterBody2D Body => Player.Body;
 
     public void Setup(Player player)
     {
