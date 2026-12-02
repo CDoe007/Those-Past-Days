@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://cwf5kcda1ttn0" path="res://Scripts/Player/StateMachine/States/Jump.cs" id="8_megsn"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3f5jr"]
+radius = 55.0
+height = 200.0
 
 [node name="Player" type="Node2D" unique_id=630755512]
 script = ExtResource("1_rpqav")

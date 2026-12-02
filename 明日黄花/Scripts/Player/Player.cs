@@ -13,9 +13,18 @@ public partial class Player : Node2D
     #endregion
     public override void _Ready()
     {
+        body = GetNode<CharacterBody2D>("CharacterBody2D");
         stateMachine = GetNode<PlayerStateMachine>("StateMachine");
         stateMachine.Setup(this);
-        body = GetNode<CharacterBody2D>("CharacterBody2D");
     }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        StateMachine.Update(delta);
+        Body.Velocity = Speed;
+        Body.MoveAndSlide();
+        Speed = Body.Velocity;
+    }
+
 
 }

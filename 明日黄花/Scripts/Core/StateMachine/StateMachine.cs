@@ -1,32 +1,73 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
-using Godot;
+using Core.ExtensionCanceledException;
 
 namespace Core.StateMachine;
 
-public partial class StateMachine<TState, TTrigger> where TState : notnull where TTrigger : notnull
+public partial class StateMachine<TState, TTrigger> : Node where TState : notnull where TTrigger : notnull
 {
 
-    protected Stateless.StateMachine<TState, TTrigger> stateMachine { get; set; }
-
-    public StateFactory Factory { get; protected set; }
-
-    public StateMachine(TState defaultState)
+    public enum UpdateMode
     {
-        stateMachine = new(defaultState);
-        Factory = new(this);
+        Idle,
+        Physics,
+        Manual,
     }
 
-    public TState CurrentState => stateMachine.State;
+    /// <summary>
+    /// 驱动方式。默认 <see cref="UpdateMode.Manual"/>：由拥有者调用 <see cref="Update(double)"/>。
+    /// 若改成 Idle/Physics，就必须停止手动 Tick，否则状态每帧会更新两次。
+    /// </summary>
+    [Export] protected UpdateMode updateMode = UpdateMode.Manual;
 
-    public void SetSubstateOf(TState state, TState substate)
+    public override void _Process(double delta)
     {
-        stateMachine.Configure(state).SubstateOf(substate);
+        if (updateMode == UpdateMode.Idle)
+            Update(delta);
     }
 
-    public void SetFactory(StateFactory factory)
+    public override void _PhysicsProcess(double delta)
     {
-        Factory = factory;
+        if (updateMode == UpdateMode.Physics)
+            Update(delta);
+    }
+
+    /// <summary>
+    /// 由叶子状态依次向上调用每一层父状态（superstate）的 Update，
+    /// 这样 Idle/Run 这类空壳叶子可以复用 Ground/Airborne 里的公共逻辑。
+    /// 本帧内一旦发生状态切换就停止，避免用旧状态继续跑上层逻辑。
+    /// </summary>
+    public void Update(double delta)
+    {
+        try
+        {
+            Factory[stateMachine.State].Update(delta);
+        }
+        catch (StateFireCanceledException<TState, TTrigger>)
+        { }
+    }
+
+    protected Stateless.StateMachine<TState, TTrigger> stateMachine => _stateMachine!;
+
+    Stateless.StateMachine<TState, TTrigger>? _stateMachine;
+    public StateFactory Factory => factory!;
+
+    StateFactory? factory;
+
+    public virtual void Setup(TState defaultState)
+    {
+        _stateMachine = new(defaultState);
+        factory = new(this);
+#if DEBUG
+        _stateMachine.OnTransitioned(t => GD.Print($"from {t.Source} to {t.Destination} by {t.Trigger}"));
+#endif
+    }
+
+    public TState CurrentState => stateMachine!.State;
+
+    public void SetSubstateOf(TState superState, TState substate)
+    {
+        stateMachine.Configure(substate).SubstateOf(superState);
     }
 
     public void SetOnEntryFrom(TState state, TTrigger trigger, Action<Stateless.StateMachine<TState, TTrigger>.Transition> action)
@@ -192,7 +233,7 @@ public partial class StateMachine<TState, TTrigger> where TState : notnull where
         public void Add(TState key, IState<TState, TTrigger> value)
         {
             StateDictionary.Add(key, value);
-            var config = StateMachine.Configure(key).OnEntry(() => this[key].Enter()).OnEntry(t => this[key].Enter(t.Source, t.Trigger, t.Destination)).OnExit(() => this[key].Exit()).OnExit(t => this[key].Exit(t.Source, t.Trigger, t.Destination));
+            var config = StateMachine.Configure(key).OnEntry(() => this[key].Enter()).OnEntry(t => this[key].Enter(new Transition(t))).OnExit(() => this[key].Exit()).OnExit(t => this[key].Exit(new Transition(t)));
         }
 
         public bool ContainsKey(TState key) => StateDictionary.ContainsKey(key);
@@ -212,5 +253,12 @@ public partial class StateMachine<TState, TTrigger> where TState : notnull where
         public IEnumerator<KeyValuePair<TState, IState<TState, TTrigger>>> GetEnumerator() => StateDictionary.GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    public record Transition(Stateless.StateMachine<TState, TTrigger>.Transition t)
+    {
+        public TState Source => t.Source;
+        public TTrigger Trigger => t.Trigger;
+        public TState Destination => t.Destination;
     }
 }

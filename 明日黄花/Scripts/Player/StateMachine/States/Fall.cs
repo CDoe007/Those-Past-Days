@@ -1,4 +1,4 @@
-public partial class Fall : PlayerStateBase
+public partial class Fall : Airborne
 {
     public override PlayerState State => PlayerState.Fall;
 
