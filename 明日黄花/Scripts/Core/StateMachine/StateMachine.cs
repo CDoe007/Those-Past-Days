@@ -58,9 +58,8 @@ public partial class StateMachine<TState, TTrigger> : Node where TState : notnul
     {
         _stateMachine = new(defaultState);
         factory = new(this);
-#if DEBUG
+
         _stateMachine.OnTransitioned(t => GD.Print($"from {t.Source} to {t.Destination} by {t.Trigger}"));
-#endif
     }
 
     public TState CurrentState => stateMachine!.State;

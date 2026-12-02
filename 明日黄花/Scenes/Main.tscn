@@ -13,6 +13,11 @@ size = Vector2(713, 20)
 position = Vector2(2, 249)
 shape = SubResource("RectangleShape2D_3f5jr")
 
+[node name="PlatformSurface" type="Polygon2D" parent="StaticBody2D"]
+position = Vector2(2, 249)
+color = Color(0.31, 0.38, 0.5, 1)
+polygon = PackedVector2Array(-356.5, -10, 356.5, -10, 356.5, 10, -356.5, 10)
+
 [node name="Player" parent="." unique_id=630755512 instance=ExtResource("1_r150o")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1771105638]

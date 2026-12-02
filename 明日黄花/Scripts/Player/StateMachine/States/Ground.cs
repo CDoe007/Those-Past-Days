@@ -6,9 +6,10 @@ public partial class Ground : PlayerStateBase
     {
         base.Update(delta);
         if (!Body.IsOnFloor())
-        {
             TryFireAndThrowIfCanFire(PlayerTrigger.Fall);
-        }
+        if (Input.IsActionJustPressed("Jump"))
+            TryFireAndThrowIfCanFire(PlayerTrigger.Jump);
+        Player.Speed = Player.Speed with { X = direction * Player.MoveSpeed };
     }
 
 }

@@ -1,5 +1,8 @@
 public partial class Player : Node2D
 {
+    [Export] float jumpVelocity = 300f;
+    [Export] float moveSpeed = 200f;
+
     #region Nodes
     PlayerStateMachine? stateMachine;
     CharacterBody2D? body;
@@ -10,6 +13,10 @@ public partial class Player : Node2D
     public CharacterBody2D Body => body!;
     public Vector2 Speed;
     public Facings Facing;
+    public float MoveDirection => Input.GetAxis("RunLeft", "RunRight");
+
+    public float JumpVelocity => jumpVelocity;
+    public float MoveSpeed => moveSpeed;
     #endregion
     public override void _Ready()
     {

@@ -1,0 +1,43 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://bevxeec3ubw3s"]
+
+[ext_resource type="Texture2D" uid="uid://cbgie63vs8y5n" path="res://Assets/Player/Movement/PortraitPreview.png" id="1_portrait"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_portrait"]
+atlas = ExtResource("1_portrait")
+region = Rect2(75, 0, 1032, 1260)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_portrait")
+}],
+"loop": 0,
+"name": &"fall",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_portrait")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_portrait")
+}],
+"loop": 0,
+"name": &"jump",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_portrait")
+}],
+"loop": 1,
+"name": &"run",
+"speed": 14.0
+}]

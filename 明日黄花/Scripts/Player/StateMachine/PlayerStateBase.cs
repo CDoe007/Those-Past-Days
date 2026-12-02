@@ -15,6 +15,8 @@ public abstract partial class PlayerStateBase : Node, IState<PlayerState, Player
 
     public PlayerStateMachine StateMachine => Player.StateMachine;
 
+    protected float direction => Player.MoveDirection;
+
     public void Setup(Player player)
     {
         this.player = player;
@@ -33,7 +35,8 @@ public abstract partial class PlayerStateBase : Node, IState<PlayerState, Player
     { }
 
     public virtual void Update(double delta)
-    { }
+    {
+    }
 
     public bool TryFire(PlayerTrigger trigger) => StateMachine.TryFire(trigger);
 

@@ -13,13 +13,10 @@ public partial class PlayerStateMachine : StateMachine<PlayerState, PlayerTrigge
         Setup(PlayerState.Idle);
         this.player = player;
         SetupPlayerState(this);
-
-        // Ground / Airborne 的转换注册在父状态上，叶子状态（Idle/Run、Fall/Jump）自动继承。
-        SetPermit(PlayerState.Ground, PlayerTrigger.Fall, PlayerState.Fall);
-        SetPermit(PlayerState.Airborne, PlayerTrigger.Land, PlayerState.Idle);
+        SetPermits();
     }
 
-    public void SetupPlayerState(Node currentNode, PlayerState? superState = null)
+    void SetupPlayerState(Node currentNode, PlayerState? superState = null)
     {
         if (currentNode is PlayerStateBase playerState)
         {
@@ -32,5 +29,18 @@ public partial class PlayerStateMachine : StateMachine<PlayerState, PlayerTrigge
         }
         foreach (var childNode in currentNode.GetChildren())
             SetupPlayerState(childNode, superState);
+    }
+
+    void SetPermits()
+    {
+        SetInitialTransition(PlayerState.Ground, PlayerState.Idle);
+        SetInitialTransition(PlayerState.Airborne, PlayerState.Fall);
+        SetPermit(PlayerState.Ground, PlayerTrigger.Fall, PlayerState.Fall);
+        SetPermit(PlayerState.Idle, PlayerTrigger.Run, PlayerState.Run);
+        SetPermit(PlayerState.Run, PlayerTrigger.Stop, PlayerState.Idle);
+        SetPermit(PlayerState.Ground, PlayerTrigger.Jump, PlayerState.Jump);
+        SetPermit(PlayerState.Jump, PlayerTrigger.Fall, PlayerState.Fall);
+        SetPermitDynamic(PlayerState.Airborne, PlayerTrigger.Land,
+            () => Mathf.IsZeroApprox(Player.MoveDirection) ? PlayerState.Idle : PlayerState.Run);
     }
 }
