@@ -6,6 +6,7 @@ public partial class Player : Node2D
     #region Nodes
     PlayerStateMachine? stateMachine;
     CharacterBody2D? body;
+    AnimatedSprite2D? sprite;
     #endregion
 
     #region 对外输出参数
@@ -21,6 +22,7 @@ public partial class Player : Node2D
     public override void _Ready()
     {
         body = GetNode<CharacterBody2D>("CharacterBody2D");
+        sprite = GetNode<AnimatedSprite2D>("CharacterBody2D/AnimatedSprite2D");
         stateMachine = GetNode<PlayerStateMachine>("StateMachine");
         stateMachine.Setup(this);
     }
@@ -31,6 +33,33 @@ public partial class Player : Node2D
         Body.Velocity = Speed;
         Body.MoveAndSlide();
         Speed = Body.Velocity;
+        UpdateAnimation();
+    }
+
+    /// <summary>
+    /// 按当前状态切换动画，并跟随移动方向翻转朝向。
+    /// </summary>
+    void UpdateAnimation()
+    {
+        if (sprite is null)
+            return;
+
+        string? animation = StateMachine.CurrentState switch
+        {
+            PlayerState.Idle => "idle",
+            PlayerState.Run => "run",
+            PlayerState.Jump => "jump",
+            PlayerState.Fall => "fall",
+            _ => null,
+        };
+
+        if (animation is not null && sprite.Animation != animation)
+            sprite.Play(animation);
+
+        if (MoveDirection > 0.01f)
+            sprite.FlipH = false;
+        else if (MoveDirection < -0.01f)
+            sprite.FlipH = true;
     }
 
 
