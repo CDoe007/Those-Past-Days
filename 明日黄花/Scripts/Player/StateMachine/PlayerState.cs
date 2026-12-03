@@ -7,4 +7,5 @@ public enum PlayerState
     Airborne,
     Jump,
     Fall,
+    Attack
 }

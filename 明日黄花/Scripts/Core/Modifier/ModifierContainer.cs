@@ -12,7 +12,7 @@ public class ModifierContainer : IModifierContainer
 
     public void AddModifier(IModifier modifier, Type type)
     {
-        if (modifier.IsActive)
+        if (modifier.IsActive())
         {
             GD.PrintErr($"{modifier.DisplayName} is Active");
             return;

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Core.ComponentModel.Modifier;
 using Core.ExtensionCanceledException;
 using Core.StateMachine;
 
@@ -14,12 +15,13 @@ public abstract partial class PlayerStateBase : Node, IState<PlayerState, Player
     public CharacterBody2D Body => Player.Body;
 
     public PlayerStateMachine StateMachine => Player.StateMachine;
+    public IModifierContainer Mods => Player.ModsSet;
 
     protected float direction => Player.MoveDirection;
 
-    public void Setup(Player player)
+    public void Setup(Player _player)
     {
-        this.player = player;
+        player = _player;
     }
 
     public virtual void Enter(StateMachine<PlayerState, PlayerTrigger>.Transition transition)

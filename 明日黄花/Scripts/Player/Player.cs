@@ -1,35 +1,59 @@
+using Core.ComponentModel.Modifier;
+
 public partial class Player : Node2D
 {
-    [Export] float jumpVelocity = 300f;
-    [Export] float moveSpeed = 200f;
+	#region Exports
 
-    #region Nodes
-    PlayerStateMachine? stateMachine;
-    CharacterBody2D? body;
-    #endregion
+	[Export] float jumpVelocity = 300f;
+	[Export] float moveSpeed = 200f;
+	[Export] ModifierContainerConfig? ModsConfig;
 
-    #region 对外输出参数
-    public PlayerStateMachine StateMachine => stateMachine!;
-    public CharacterBody2D Body => body!;
-    public Vector2 Speed;
-    public Facings Facing;
-    public float MoveDirection => Input.GetAxis("RunLeft", "RunRight");
+	#endregion
 
-    public float JumpVelocity => jumpVelocity;
-    public float MoveSpeed => moveSpeed;
-    #endregion
-    public override void _Ready()
-    {
-        body = GetNode<CharacterBody2D>("CharacterBody2D");
-        stateMachine = GetNode<PlayerStateMachine>("StateMachine");
-        stateMachine.Setup(this);
-    }
 
-    public override void _PhysicsProcess(double delta)
-    {
-        StateMachine.Update(delta);
-        Body.Velocity = Speed;
-        Body.MoveAndSlide();
-        Speed = Body.Velocity;
-    }
+	#region Nodes
+
+	PlayerStateMachine? stateMachine;
+	CharacterBody2D? body;
+
+	#endregion
+
+	#region 对外输出参数
+
+	public PlayerStateMachine StateMachine => stateMachine!;
+	public CharacterBody2D Body => body!;
+	public Vector2 Speed;
+	public Facings Facing;
+
+	public float MoveDirection => Input.GetAxis("RunLeft", "RunRight");
+	public float JumpVelocity => jumpVelocity;
+	public float MoveSpeed => moveSpeed;
+	public ModifierContainerSet ModsSet { get; init; }
+	public ModifierContainer Mods => ModsConfig!.GetModifierContainer();
+
+	#endregion
+
+	#region 生命周期
+
+	public Player()
+	{
+		ModsSet = new ModifierContainerSet(Mods);
+	}
+
+	public override void _Ready()
+	{
+		body = GetNode<CharacterBody2D>("CharacterBody2D");
+		stateMachine = GetNode<PlayerStateMachine>("StateMachine");
+		stateMachine.Setup(this);
+	}
+
+	public override void _PhysicsProcess(double delta)
+	{
+		StateMachine.Update(delta);
+		Body.Velocity = Speed;
+		Body.MoveAndSlide();
+		Speed = Body.Velocity;
+	}
+
+	#endregion
 }

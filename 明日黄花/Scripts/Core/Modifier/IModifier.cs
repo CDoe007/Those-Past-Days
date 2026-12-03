@@ -1,6 +1,6 @@
 namespace Core.ComponentModel.Modifier;
 
-public interface IModifier : IComponent, IComparer<IModifier>, IComparable<IModifier>
+public interface IModifier : IComponent
 {
     public int Priority => 0;
 
@@ -10,7 +10,7 @@ public interface IModifier : IComponent, IComparer<IModifier>, IComparable<IModi
 
     public uint? Sequence { get; protected set; }
 
-    public virtual bool IsActive => Sequence is { };
+    public virtual bool IsActive() => Sequence is { };
 
     public virtual void Active()
     {
