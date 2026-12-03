@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AirCodeReview"><![CDATA[{}]]></component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
@@ -10,17 +11,28 @@
     <configurations />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="ac8f314f-d65f-4536-bd12-2b31fad0170c" name="更改" comment="">
+    <list default="true" id="ac8f314f-d65f-4536-bd12-2b31fad0170c" name="更改" comment="refactor: 移除玩家 AnimatedSprite2D 与状态动画切换逻辑&#10;chore: 更新动作帧素材并启用 Rider 插件">
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.明日黄花/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.明日黄花/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_1.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_1.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_2.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_2.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_3.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_3.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_4.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Fall/Fall_4.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_1.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_1.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_2.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_2.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_3.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_3.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_4.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Idle/Idle_4.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_1.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_1.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_2.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_2.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_3.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_3.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_4.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Jump/Jump_4.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Run/Run_2.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Run/Run_2.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Run/Run_3.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Run/Run_3.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Run/Run_4.png" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Player/Movement/Frames/Run/Run_4.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Scenes/Main.tscn" beforeDir="false" afterPath="$PROJECT_DIR$/Scenes/Main.tscn" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Core/StateMachine/Godot/GodotStateMachine.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Core/StateMachine/Godot/GodotStateMachine.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Core/StateMachine/StateMachine.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Core/StateMachine/StateMachine.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Scenes/Player.tscn" beforeDir="false" afterPath="$PROJECT_DIR$/Scenes/Player.tscn" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Scripts/Player/Player.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Player/Player.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Player/StateMachine/PlayerStateBase.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Player/StateMachine/PlayerStateBase.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Player/StateMachine/PlayerStateMachine.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Player/StateMachine/PlayerStateMachine.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Player/StateMachine/PlayerTrigger.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Player/StateMachine/PlayerTrigger.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Player/StateMachine/States/Fall.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Player/StateMachine/States/Fall.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Player/StateMachine/States/Idle.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Player/StateMachine/States/Idle.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Scripts/Player/StateMachine/States/Run.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Scripts/Player/StateMachine/States/Run.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/project.godot" beforeDir="false" afterPath="$PROJECT_DIR$/project.godot" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../策划案/设定.md" beforeDir="false" afterPath="$PROJECT_DIR$/../策划案/设定.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -47,11 +59,13 @@
 }</component>
   <component name="HighlightingSettingsPerFile">
     <setting file="file://$USER_HOME$/.jetbrains/acp.json" root0="FORCE_HIGHLIGHTING" />
+    <setting file="mock:///Agent start failure.txt" root0="FORCE_HIGHLIGHTING" />
   </component>
   <component name="McpProjectServerCommands">
     <commands />
     <urls />
   </component>
+  <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
       <entry key="MS100" value="1.0" />
@@ -142,7 +156,7 @@
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
     &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
+    &quot;settings.editor.selected.configurable&quot;: &quot;cn.yiiguxing.plugin.translate&quot;
   }
 }</component>
   <component name="RunManager" selected=".NET 可执行文件.Player">
@@ -150,12 +164,32 @@
       <option name="json" value="{&#10;  // Launch: &quot;Launch a new instance of the game&quot;,&#10;  // Attach: &quot;Attach to an already running game, which was started from the Godot Editor&quot;&#10;  &quot;request&quot; : &quot;Attach&quot;,&#10;  &quot;debugServer&quot; : 6006, // port should match the Debug Adapter port in the Godot Editor project settings.&#10;  &quot;scene&quot; : &quot;main&quot;, // main, current, res://path/to/file.tscn&#10;  &#10;  // &quot;playArgs&quot; : [ &quot;--editor&quot; ], // debugging a tool script&#10;  // &quot;playArgs&quot;: [&quot;--debug-collisions&quot;,&quot;--debug-navigation&quot;], // different options&#10;  &#10;  // one click deploy and debug via Godot Editor:&#10;  // &quot;platform&quot;: &quot;Android&quot;, // including Android, iOS, Web and W4 consoles&#10;  // &quot;device&quot;: &quot;0&quot;, // index of the device of a &quot;platform&quot; type&#10;}" />
       <method v="2" />
     </configuration>
-    <configuration name="Player GDScript" type="GDSCRIPT_DEBUG_RUN_CONFIGURATION" factoryName="GdScriptRunFactory">
+    <configuration name="Player (Current Scene, GDScript)" type="GDSCRIPT_DEBUG_RUN_CONFIGURATION" factoryName="GdScriptRunFactory">
+      <option name="json" value="{&#10;  // Launch: &quot;Launch a new instance of the game&quot;,&#10;  // Attach: &quot;Attach to an already running game, which was started from the Godot Editor&quot;&#10;  &quot;request&quot; : &quot;Launch&quot;,&#10;  &quot;debugServer&quot; : 6006, // port should match the Debug Adapter port in the Godot Editor project settings.&#10;  &quot;scene&quot; : &quot;current&quot;, // main, current, res://path/to/file.tscn&#10;  &#10;  // &quot;playArgs&quot; : [ &quot;--editor&quot; ], // debugging a tool script&#10;  // &quot;playArgs&quot;: [&quot;--debug-collisions&quot;,&quot;--debug-navigation&quot;], // different options&#10;  &#10;  // one click deploy and debug via Godot Editor:&#10;  // &quot;platform&quot;: &quot;Android&quot;, // including Android, iOS, Web and W4 consoles&#10;  // &quot;device&quot;: &quot;0&quot;, // index of the device of a &quot;platform&quot; type&#10;}" />
+      <method v="2" />
+    </configuration>
+    <configuration name="Player (GDScript)" type="GDSCRIPT_DEBUG_RUN_CONFIGURATION" factoryName="GdScriptRunFactory">
       <option name="json" value="{&#10;  // Launch: &quot;Launch a new instance of the game&quot;,&#10;  // Attach: &quot;Attach to an already running game, which was started from the Godot Editor&quot;&#10;  &quot;request&quot; : &quot;Launch&quot;,&#10;  &quot;debugServer&quot; : 6006, // port should match the Debug Adapter port in the Godot Editor project settings.&#10;  &quot;scene&quot; : &quot;main&quot;, // main, current, res://path/to/file.tscn&#10;  &#10;  // &quot;playArgs&quot; : [ &quot;--editor&quot; ], // debugging a tool script&#10;  // &quot;playArgs&quot;: [&quot;--debug-collisions&quot;,&quot;--debug-navigation&quot;], // different options&#10;  &#10;  // one click deploy and debug via Godot Editor:&#10;  // &quot;platform&quot;: &quot;Android&quot;, // including Android, iOS, Web and W4 consoles&#10;  // &quot;device&quot;: &quot;0&quot;, // index of the device of a &quot;platform&quot; type&#10;}" />
       <method v="2" />
     </configuration>
+    <configuration name="Player (Current Scene)" type="GodotCurrentScene" factoryName="Godot Current Scene" launchSource="FROM_GODOT_EDITOR">
+      <option name="EXE_PATH" value="D:\Program\Godot\Godot_v4_7_2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe" />
+      <option name="PROGRAM_PARAMETERS" value="" />
+      <option name="WORKING_DIRECTORY" value="D:\Code\Godot\Those Past Days\明日黄花" />
+      <option name="PASS_PARENT_ENVS" value="1" />
+      <option name="ENV_FILE_PATHS" value="" />
+      <option name="REDIRECT_INPUT_PATH" value="" />
+      <option name="MIXED_MODE_DEBUG" value="0" />
+      <option name="USE_MONO" value="0" />
+      <option name="RUNTIME_ARGUMENTS" value="" />
+      <option name="AUTO_ATTACH_CHILDREN" value="0" />
+      <option name="RUNTIME_TYPE" value="coreclr" />
+      <method v="2">
+        <option name="Build Solution" enabled="true" />
+      </method>
+    </configuration>
     <configuration name="Editor" type="RunExe" factoryName=".NET Executable">
-      <option name="EXE_PATH" value="$PROJECT_DIR$/../../../../Program/Godot/Godot_v4_7_2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64.exe" />
+      <option name="EXE_PATH" value="D:\Program\Godot\Godot_v4_7_2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe" />
       <option name="PROGRAM_PARAMETERS" value="--path &quot;./&quot; --editor" />
       <option name="WORKING_DIRECTORY" value="D:\Code\Godot\Those Past Days\明日黄花" />
       <option name="PASS_PARENT_ENVS" value="1" />
@@ -171,7 +205,7 @@
       </method>
     </configuration>
     <configuration name="Player" type="RunExe" factoryName=".NET Executable">
-      <option name="EXE_PATH" value="$PROJECT_DIR$/../../../../Program/Godot/Godot_v4_7_2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64.exe" />
+      <option name="EXE_PATH" value="D:\Program\Godot\Godot_v4_7_2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe" />
       <option name="PROGRAM_PARAMETERS" value="--path &quot;./&quot;" />
       <option name="WORKING_DIRECTORY" value="D:\Code\Godot\Those Past Days\明日黄花" />
       <option name="PASS_PARENT_ENVS" value="1" />
@@ -200,6 +234,7 @@
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="UnityCheckinConfiguration" checkUnsavedScenes="true" />
   <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
   <component name="Vcs.Log.Tabs.Properties">
     <option name="TAB_STATES">

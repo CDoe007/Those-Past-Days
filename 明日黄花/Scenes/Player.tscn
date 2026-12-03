@@ -9,7 +9,6 @@
 [ext_resource type="Script" uid="uid://cpny5kjnh5iha" path="res://Scripts/Player/StateMachine/States/Airborne.cs" id="6_nn08x"]
 [ext_resource type="Script" uid="uid://bifiaf6jjineb" path="res://Scripts/Player/StateMachine/States/Fall.cs" id="7_bhhdu"]
 [ext_resource type="Script" uid="uid://cwf5kcda1ttn0" path="res://Scripts/Player/StateMachine/States/Jump.cs" id="8_megsn"]
-[ext_resource type="SpriteFrames" path="res://Assets/Player/Movement/PlayerMovementFrames.tres" id="10_yoq75"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3f5jr"]
 radius = 55.0
@@ -46,9 +45,3 @@ script = ExtResource("8_megsn")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CharacterBody2D" unique_id=1442492635]
 shape = SubResource("CapsuleShape2D_3f5jr")
-
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="CharacterBody2D" unique_id=448310775]
-scale = Vector2(0.16, 0.16)
-sprite_frames = ExtResource("10_yoq75")
-animation = &"idle"
-autoplay = "idle"
