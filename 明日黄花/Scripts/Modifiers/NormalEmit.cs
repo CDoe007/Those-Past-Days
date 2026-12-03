@@ -1,9 +1,9 @@
-public record NormalEmit(IBullet Bullet, Node Parent) : IEmit
+public record NormalEmit : IEmit
 {
 	public uint? Sequence { get; set; }
-	public void OnEmit()
+	public void OnEmit(IBulletEmitInfo bulletEmitInfo, Node parent)
 	{
-		var bulletNode = Bullet.BulletPrefab.Instantiate();
-		Parent.AddChild(bulletNode);
+		var bulletNode = bulletEmitInfo.BulletPrefab.Instantiate();
+		parent.AddChild(bulletNode);
 	}
 }

@@ -33,6 +33,7 @@ public partial class PlayerStateMachine : StateMachine<PlayerState, PlayerTrigge
 
     void SetPermits()
     {
+        SetInitialTransition(PlayerState.Normal, PlayerState.Ground);
         SetInitialTransition(PlayerState.Ground, PlayerState.Idle);
         SetInitialTransition(PlayerState.Airborne, PlayerState.Fall);
         SetPermit(PlayerState.Ground, PlayerTrigger.Fall, PlayerState.Fall);
@@ -40,7 +41,8 @@ public partial class PlayerStateMachine : StateMachine<PlayerState, PlayerTrigge
         SetPermit(PlayerState.Run, PlayerTrigger.Stop, PlayerState.Idle);
         SetPermit(PlayerState.Ground, PlayerTrigger.Jump, PlayerState.Jump);
         SetPermit(PlayerState.Jump, PlayerTrigger.Fall, PlayerState.Fall);
-        SetPermitDynamic(PlayerState.Airborne, PlayerTrigger.Land,
-            () => Mathf.IsZeroApprox(Player.MoveDirection) ? PlayerState.Idle : PlayerState.Run);
+        SetPermitDynamic(PlayerState.Airborne, PlayerTrigger.Land, () => Mathf.IsZeroApprox(Player.MoveDirection) ? PlayerState.Idle : PlayerState.Run);
+        SetPermit(PlayerState.Normal, PlayerTrigger.Attack, PlayerState.Attack);
+        SetPermit(PlayerState.Attack, PlayerTrigger.AttackExit, PlayerState.Normal);
     }
 }

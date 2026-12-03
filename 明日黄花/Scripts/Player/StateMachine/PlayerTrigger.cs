@@ -5,4 +5,6 @@ public enum PlayerTrigger
     Fall,
     Jump,
     Land,
+    Attack,
+    AttackExit,
 }

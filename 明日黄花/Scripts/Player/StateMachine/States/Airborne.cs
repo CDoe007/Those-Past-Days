@@ -1,4 +1,4 @@
-public partial class Airborne : PlayerStateBase
+public partial class Airborne : Normal
 {
     public override PlayerState State => PlayerState.Airborne;
 

@@ -10,10 +10,16 @@ public partial class Attack : PlayerStateBase
 
 	void Emit()
 	{
-		var mods = Mods.GetModifiers<IEmit>();
-		foreach (var mod in mods)
-		{
-			mod.OnEmit();
-		}
+		var emits = Mods.GetModifiers<IEmit>();
+		var bullets = Mods.GetModifiers<IBulletEmitInfo>();
+		foreach (var mod in emits)
+			foreach (var bullet in bullets)
+				mod.OnEmit(bullet, GetTree().Root);
+	}
+
+	public override void Update(double delta)
+	{
+		base.Update(delta);
+		TryFireAndThrowIfCanFire(PlayerTrigger.AttackExit);
 	}
 }

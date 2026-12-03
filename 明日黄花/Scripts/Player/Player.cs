@@ -18,6 +18,13 @@ public partial class Player : Node2D
 
 	#endregion
 
+	#region 其他Ready初始化参数
+
+	ModifierContainerSet? modsSet;
+	ModifierContainer? mods;
+
+	#endregion
+
 	#region 对外输出参数
 
 	public PlayerStateMachine StateMachine => stateMachine!;
@@ -28,20 +35,17 @@ public partial class Player : Node2D
 	public float MoveDirection => Input.GetAxis("RunLeft", "RunRight");
 	public float JumpVelocity => jumpVelocity;
 	public float MoveSpeed => moveSpeed;
-	public ModifierContainerSet ModsSet { get; init; }
-	public ModifierContainer Mods => ModsConfig!.GetModifierContainer();
+	public ModifierContainerSet ModsSet => modsSet!;
+	public ModifierContainer Mods => mods!;
 
 	#endregion
 
 	#region 生命周期
 
-	public Player()
-	{
-		ModsSet = new ModifierContainerSet(Mods);
-	}
-
 	public override void _Ready()
 	{
+		mods = ModsConfig!.GetModifierContainer();
+		modsSet = new ModifierContainerSet(mods);
 		body = GetNode<CharacterBody2D>("CharacterBody2D");
 		stateMachine = GetNode<PlayerStateMachine>("StateMachine");
 		stateMachine.Setup(this);

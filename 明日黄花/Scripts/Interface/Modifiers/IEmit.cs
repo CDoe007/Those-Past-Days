@@ -2,5 +2,5 @@ using Core.ComponentModel.Modifier;
 
 public interface IEmit : IModifier
 {
-	void OnEmit();
+	void OnEmit(IBulletEmitInfo bulletEmitInfo, Node parent);
 }

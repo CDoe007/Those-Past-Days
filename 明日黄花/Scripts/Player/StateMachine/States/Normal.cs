@@ -7,6 +7,8 @@ public partial class Normal : PlayerStateBase
         base.Update(delta);
         if (!Mathf.IsZeroApprox(direction))
             Player.Facing = (Facings)Mathf.Sign(direction);
+        if (Input.IsActionJustPressed("Attack"))
+            TryFireAndThrowIfCanFire(PlayerTrigger.Attack);
     }
 
 }

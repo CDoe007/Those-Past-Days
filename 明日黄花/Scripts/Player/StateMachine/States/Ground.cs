@@ -1,4 +1,4 @@
-public partial class Ground : PlayerStateBase
+public partial class Ground : Normal
 {
     public override PlayerState State => PlayerState.Ground;
 

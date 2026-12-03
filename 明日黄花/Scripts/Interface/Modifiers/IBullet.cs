@@ -1,6 +1,6 @@
 using Core.ComponentModel.Modifier;
 
-public interface IBullet : IModifier
+public interface IBulletEmitInfo : IModifier
 {
 	PackedScene BulletPrefab { get; }
 }

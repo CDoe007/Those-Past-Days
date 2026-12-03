@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://bmrufydcpc6lu"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_8b2s5"]
+radius = 20.0
+
+[node name="NormalBullet" type="RigidBody2D" unique_id=1253472289]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1424974380]
+shape = SubResource("CircleShape2D_8b2s5")
