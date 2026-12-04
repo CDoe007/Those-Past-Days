@@ -17,6 +17,11 @@ public abstract partial class ModifierConfig<T> : ModifierConfigBase where T : c
 	{
 		return Modifier.Value;
 	}
+
+	public override void AddTo(ModifierContainer container)
+	{
+		container.AddModifier(GetModifier());
+	}
 	
 	public static explicit operator T(ModifierConfig<T> m) => m.GetModifier();
 }

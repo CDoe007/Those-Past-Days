@@ -17,7 +17,7 @@ public partial class ModifierContainerConfig : Resource
 	{
 		ModifierContainer container = new();
 		foreach (var config in Configs)
-			container.AddModifier(config.GetModifier(), config.ModifierType);
+			config.AddTo(container);
 		return container;
 	}
 

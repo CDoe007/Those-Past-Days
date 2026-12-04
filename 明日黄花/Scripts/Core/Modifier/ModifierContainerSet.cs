@@ -12,9 +12,29 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
 
     public virtual List<IModifierContainer> GetModifierContainers() => ModifierContainers;
 
-    public IEnumerable<IComponent> GetComponents() => ModifierContainers.SelectMany(c => c.GetComponents());
+    public IEnumerable<IComponent> GetComponents()
+    {
+        if (ModifierContainers.Count == 0)
+            return Array.Empty<IComponent>();
+        if (ModifierContainers.Count == 1)
+            return ModifierContainers[0].GetComponents();
 
-    public IEnumerable<T> GetComponents<T>() where T : IComponent
+        return ModifierContainers.SelectMany(c => c.GetComponents());
+    }
+
+    public IEnumerable<T> GetComponents<T>() where T : class, IComponent
+    {
+        // 单容器是最常见的情况：直接透传下层集合，避免归并器的分配。
+        if (ModifierContainers.Count == 0)
+            return Array.Empty<T>();
+        if (ModifierContainers.Count == 1)
+            return ModifierContainers[0].GetComponents<T>();
+
+        return Merge<T>();
+    }
+
+    // 多容器时按 ModifierComparer 做去重归并，保留原本的 Priority/Sequence 全局顺序。
+    IEnumerable<T> Merge<T>() where T : class, IComponent
     {
         var pq = new PriorityQueue<(IModifier value, int source), IModifier>(ModifierComparer<IModifier>.Instance);
         var enumerators = new List<IEnumerator<T>>();
@@ -52,5 +72,12 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
         }
     }
 
-    public bool HasComponent<T>() where T : IComponent => ModifierContainers.Any(m => m.HasComponent<T>());
+    public bool HasComponent<T>() where T : IComponent
+    {
+        foreach (var container in ModifierContainers)
+            if (container.HasComponent<T>())
+                return true;
+
+        return false;
+    }
 }

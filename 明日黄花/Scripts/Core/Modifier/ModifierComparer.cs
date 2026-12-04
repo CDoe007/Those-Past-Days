@@ -6,6 +6,7 @@ public class ModifierComparer<T> : IComparer<T> where T : IModifier
 
     public static int CompareModifiers(T? x, T? y)
     {
+
         if (x is null)
             return -1;
         if (y is null)
