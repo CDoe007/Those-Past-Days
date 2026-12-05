@@ -51,6 +51,9 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		Area.BodyExited += OnCollisionExited;
 		Area.AreaExited += OnCollisionExited;
 		BodyExited += OnCollisionExited;
+
+		foreach (var init in ((IModifierContainer)this).GetModifiers<IBulletInit>())
+			init.OnInit(this);
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
