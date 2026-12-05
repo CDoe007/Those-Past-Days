@@ -3,17 +3,22 @@
 [ext_resource type="Script" uid="uid://cufh7xjoy6k2m" path="res://Scripts/Player/Bullet/NormalBullet.cs" id="1_ffi1c"]
 [ext_resource type="Script" uid="uid://cnp26o34h0den" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" id="2_xxbf8"]
 [ext_resource type="Script" uid="uid://w1cbf5l0c2g8" path="res://Scripts/Modifiers/BulletLifetimeConfig.cs" id="3_ftime"]
+[ext_resource type="Script" uid="uid://4sjykw06u0px" path="res://Scripts/Modifiers/BulletDespawnOnCollisionConfig.cs" id="4_fhit"]
 
 [sub_resource type="Resource" id="Resource_ftime"]
 resource_local_to_scene = true
 script = ExtResource("3_ftime")
-lifetimeSeconds = 5.0
+lifetimeSeconds = 1.0
 metadata/_custom_type_script = "uid://w1cbf5l0c2g8"
+
+[sub_resource type="Resource" id="Resource_e8hyc"]
+script = ExtResource("4_fhit")
+metadata/_custom_type_script = "uid://4sjykw06u0px"
 
 [sub_resource type="Resource" id="Resource_ffi1c"]
 resource_local_to_scene = true
 script = ExtResource("2_xxbf8")
-configs = Array[Object]([SubResource("Resource_ftime")])
+configs = Array[Object]([SubResource("Resource_ftime"), SubResource("Resource_e8hyc")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_8b2s5"]

@@ -12,12 +12,4 @@ public class BulletDespawnOnCollision : IBulletCollisionResponse
 		if (bullet is Node bulletNode && !bulletNode.IsQueuedForDeletion())
 			bulletNode.QueueFree();
 	}
-
-	public void OnCollisionExited(IBullet bullet, Node node)
-	{
-	}
-
-	public void OnCollisionUpdate(IBullet bullet, Node node, double delta)
-	{
-	}
 }
