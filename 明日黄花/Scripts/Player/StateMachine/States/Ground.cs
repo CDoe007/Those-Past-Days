@@ -5,7 +5,7 @@ public partial class Ground : Normal
     public override void Update(double delta)
     {
         base.Update(delta);
-        if (!Body.IsOnFloor())
+        if (!Player.IsOnFloor())
             TryFireAndThrowIfCanFire(PlayerTrigger.Fall);
         if (Input.IsActionJustPressed("Jump"))
             TryFireAndThrowIfCanFire(PlayerTrigger.Jump);

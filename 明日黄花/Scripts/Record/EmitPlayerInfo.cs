@@ -1,0 +1,1 @@
+public record PlayerEmitInfo(Node Parent, Player Player) : EmitInfo(Parent);

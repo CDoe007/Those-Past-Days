@@ -21,6 +21,12 @@ public partial class ModifierContainerConfig : Resource
 		return container;
 	}
 
+	public void AddRangeTo(ModifierContainer container)
+	{
+		foreach (var config in Configs)
+			config.AddTo(container);
+	}
+
 	public ModifierContainer GetModifierContainer()
 	{
 		return ModifierContainer.Value;

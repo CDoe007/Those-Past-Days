@@ -12,10 +12,7 @@ public abstract partial class PlayerStateBase : Node, IState<PlayerState, Player
 
     public Player Player => player!;
 
-    public CharacterBody2D Body => Player.Body;
-
     public PlayerStateMachine StateMachine => Player.StateMachine;
-    public IModifierContainer Mods => Player.ModsSet;
 
     protected float direction => Player.MoveDirection;
 

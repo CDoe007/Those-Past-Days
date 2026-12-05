@@ -58,3 +58,22 @@ Attack={
 "events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":1,"position":Vector2(383, 23),"global_position":Vector2(397, 96),"factor":1.0,"button_index":1,"canceled":false,"pressed":true,"double_click":false,"script":null)
 ]
 }
+
+[layer_names]
+
+2d_physics/layer_1="Default"
+2d_physics/layer_4="World"
+2d_physics/layer_5="OneWayPlatform"
+2d_physics/layer_6="Player"
+2d_physics/layer_7="Enemy"
+2d_physics/layer_8="PlayerHurt"
+2d_physics/layer_9="EnemyHurt"
+2d_physics/layer_10="PlayerHit"
+2d_physics/layer_11="EnemyHit"
+2d_physics/layer_12="PlayerProjectile"
+2d_physics/layer_13="EnemyProjectile"
+2d_physics/layer_14="Hazard"
+2d_physics/layer_15="Pickup"
+2d_physics/layer_16="Interactable"
+2d_physics/layer_17="Trigger"
+2d_physics/layer_18="Destructible"
