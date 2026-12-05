@@ -48,32 +48,49 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		Area.BodyEntered += OnCollisionEntered;
 		Area.AreaEntered += OnCollisionEntered;
 		BodyEntered += OnCollisionEntered;
-		Area.BodyExited += OnCollisionEntered;
-		Area.AreaExited += OnCollisionEntered;
-		BodyExited += OnCollisionEntered;
+		Area.BodyExited += OnCollisionExited;
+		Area.AreaExited += OnCollisionExited;
+		BodyExited += OnCollisionExited;
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _PhysicsProcess(double delta)
 	{
-		IEnumerable<Node> collisions = [.. Area.GetOverlappingBodies(), .. Area.GetOverlappingBodies(), .. GetCollidingBodies()];
+		if (IsQueuedForDeletion())
+			return;
+
+		var updates = ((IModifierContainer)this).GetModifiers<IBulletUpdate>();
+		foreach (var update in updates)
+			update.OnUpdate(this, delta);
+
+		// 限时词条可能已经让子弹消失了，本轮不再处理碰撞。
+		if (IsQueuedForDeletion())
+			return;
+
+		IEnumerable<Node> collisions = [.. Area.GetOverlappingBodies(), .. Area.GetOverlappingAreas(), .. GetCollidingBodies()];
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
-		foreach (var collision in collisions)
+		foreach (var collision in collisions.Distinct())
 			foreach (var response in responses)
-				response.OnCollisionUpdate(collision, delta);
+				response.OnCollisionUpdate(this, collision, delta);
 	}
 
 	public void OnCollisionEntered(Node node)
 	{
+		if (IsQueuedForDeletion())
+			return;
+
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
 		foreach (var response in responses)
-			response.OnCollisionEntered(node);
+			response.OnCollisionEntered(this, node);
 	}
 
 	public void OnCollisionExited(Node node)
 	{
-		var responses = ((IModifierContainer)this).GetComponents<IBulletCollisionResponse>();
+		if (IsQueuedForDeletion())
+			return;
+
+		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
 		foreach (var response in responses)
-			response.OnCollisionExited(node);
+			response.OnCollisionExited(this, node);
 	}
 }
