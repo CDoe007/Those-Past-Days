@@ -1,6 +1,6 @@
 using Core.ComponentModel.Modifier;
 
-public partial class NormalBullet : RigidBody2D, IModifierContainerNode
+public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 {
 	#region Exports
 
@@ -45,16 +45,35 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode
 	{
 		modConfigs!.AddRangeTo(ModifierContainer);
 		area = GetNode<Area2D>("Area2D");
-		Area.BodyEntered += OnBodyEntered;
-		Area.AreaEntered += OnBodyEntered;
+		Area.BodyEntered += OnCollisionEntered;
+		Area.AreaEntered += OnCollisionEntered;
+		BodyEntered += OnCollisionEntered;
+		Area.BodyExited += OnCollisionEntered;
+		Area.AreaExited += OnCollisionEntered;
+		BodyExited += OnCollisionEntered;
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _PhysicsProcess(double delta)
 	{
+		IEnumerable<Node> collisions = [.. Area.GetOverlappingBodies(), .. Area.GetOverlappingBodies(), .. GetCollidingBodies()];
+		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
+		foreach (var collision in collisions)
+			foreach (var response in responses)
+				response.OnCollisionUpdate(collision, delta);
 	}
 
-	public void OnBodyEntered(Node node)
+	public void OnCollisionEntered(Node node)
 	{
+		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
+		foreach (var response in responses)
+			response.OnCollisionEntered(node);
+	}
+
+	public void OnCollisionExited(Node node)
+	{
+		var responses = ((IModifierContainer)this).GetComponents<IBulletCollisionResponse>();
+		foreach (var response in responses)
+			response.OnCollisionExited(node);
 	}
 }
