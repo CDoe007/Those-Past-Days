@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://28g0esfoq205"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7fd37"]
+radius = 50.0
+height = 200.0
+
+[node name="Enemy" type="CharacterBody2D" unique_id=2007375145]
+collision_layer = 64
+collision_mask = 8
+metadata/_edit_lock_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=574789494]
+shape = SubResource("CapsuleShape2D_7fd37")
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=1827922900]
+collision_layer = 256
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=75521320]
+shape = SubResource("CapsuleShape2D_7fd37")

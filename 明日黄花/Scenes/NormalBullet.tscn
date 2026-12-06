@@ -41,7 +41,7 @@ shape = SubResource("CircleShape2D_8b2s5")
 
 [node name="Area2D" type="Area2D" parent="." unique_id=1541832788]
 collision_layer = 512
-collision_mask = 64
+collision_mask = 256
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=657720515]
 shape = SubResource("CircleShape2D_8b2s5")
