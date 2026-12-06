@@ -32,8 +32,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
 
         return Merge<T>();
     }
-
-    // 多容器时按 ModifierComparer 做去重归并，保留原本的 Priority/Sequence 全局顺序。
+    
     IEnumerable<T> Merge<T>() where T : IComponent
     {
         var pq = new PriorityQueue<(IModifier value, int source), IModifier>(ModifierComparer<IModifier>.Instance);

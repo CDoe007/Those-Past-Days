@@ -54,6 +54,11 @@ public class ModifierContainer : IModifierContainer
         components.Clear();
     }
 
+    ~ModifierContainer()
+    {
+        ClearModifiers();
+    }
+
     public IEnumerable<IComponent> GetComponents() => components;
 
     public bool ContainsModifier(IModifier modifier) => components.Contains(modifier);
