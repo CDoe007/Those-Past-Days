@@ -1,1 +1,11 @@
-public interface IBullet;
+/// <summary>
+/// 子弹的通用标识：词条只依赖该接口识别子弹并读取其运动状态，不必了解宿主的具体类型。
+/// </summary>
+public interface IBullet
+{
+    /// <summary>子弹在世界坐标中的位置。</summary>
+    Vector2 GlobalPosition { get; set; }
+
+    /// <summary>子弹当前的速度（包含方向与速率）。</summary>
+    Vector2 Velocity { get; set; }
+}
