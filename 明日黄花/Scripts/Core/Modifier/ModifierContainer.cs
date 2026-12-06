@@ -1,6 +1,6 @@
 namespace Core.ComponentModel.Modifier;
 
-public class ModifierContainer : IModifierContainer
+public class ModifierContainer : IModifierContainer, IDisposable
 {
     // 键是加入时使用的静态类型 T，值一定是 SortedSet<T>：
     // 元素类型与键严格一致，查询时可以直接把内部集合当作 IEnumerable<T> 返回，不再 Cast<T>()。
@@ -54,7 +54,11 @@ public class ModifierContainer : IModifierContainer
         components.Clear();
     }
 
-    ~ModifierContainer()
+    /// <summary>
+    /// 释放容器内的全部词条，逐个触发 <see cref="IModifier.ExitContainer"/>。
+    /// 由宿主在自身销毁时显式调用（对应 <see cref="Godot.GodotObject.NotificationPredelete"/>），重复调用无副作用。
+    /// </summary>
+    public void Dispose()
     {
         ClearModifiers();
     }

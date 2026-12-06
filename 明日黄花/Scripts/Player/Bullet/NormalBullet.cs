@@ -56,6 +56,14 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 			init.OnInit(this);
 	}
 
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete)
+			ModifierContainer.Dispose();
+
+		base._Notification(what);
+	}
+
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _PhysicsProcess(double delta)
 	{

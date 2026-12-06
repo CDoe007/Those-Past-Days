@@ -58,5 +58,13 @@ public partial class Player : CharacterBody2D, IModifierContainerNode
 		Speed = Velocity;
 	}
 
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete)
+			ModifierContainer.Dispose();
+
+		base._Notification(what);
+	}
+
 	#endregion
 }

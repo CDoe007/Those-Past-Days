@@ -9,16 +9,17 @@ public class ModifierComparer<T> : IComparer<T> where T : IModifier
 
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(y);
+        if (x.Sequence == 0)
+            throw new ArgumentOutOfRangeException(x.DisplayName);
+        if (y.Sequence == 0)
+            throw new ArgumentOutOfRangeException(y.DisplayName);
 
         if (x.Sequence == y.Sequence)
             return 0;
         var priority = x.Priority.CompareTo(y.Priority);
         if (priority != 0)
             return priority;
-        if (x.Sequence is { } xSequence && y.Sequence is { } ySequence)
-            return xSequence.CompareTo(ySequence);
-
-        return 0;
+        return x.Sequence.CompareTo(y.Sequence);
     }
 
     public int Compare(T? x, T? y) => CompareModifiers(x, y);
