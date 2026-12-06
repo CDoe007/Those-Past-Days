@@ -4,24 +4,12 @@ public abstract partial class ModifierConfig<T> : ModifierConfigBase where T : c
 {
 	public override Type ModifierType => typeof(T);
 
-	readonly Lazy<T> Modifier;
-
-	public ModifierConfig()
-	{
-		Modifier = new(ModifierInit);
-	}
-
-	protected abstract T ModifierInit();
-
-	public override T GetModifier()
-	{
-		return Modifier.Value;
-	}
+	protected abstract T CreateModifier();
 
 	public override void AddTo(ModifierContainer container)
 	{
-		container.AddModifier(GetModifier());
+		container.AddModifier(CreateModifier());
 	}
 
-	public static explicit operator T(ModifierConfig<T> m) => m.GetModifier();
+	public static explicit operator T(ModifierConfig<T> m) => m.CreateModifier();
 }

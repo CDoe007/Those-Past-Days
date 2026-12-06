@@ -7,10 +7,8 @@ public class ModifierComparer<T> : IComparer<T> where T : IModifier
     public static int CompareModifiers(T? x, T? y)
     {
 
-        if (x is null)
-            return -1;
-        if (y is null)
-            return 1;
+        ArgumentNullException.ThrowIfNull(x);
+        ArgumentNullException.ThrowIfNull(y);
 
         if (x.Sequence == y.Sequence)
             return 0;
@@ -19,10 +17,6 @@ public class ModifierComparer<T> : IComparer<T> where T : IModifier
             return priority;
         if (x.Sequence is { } xSequence && y.Sequence is { } ySequence)
             return xSequence.CompareTo(ySequence);
-        if (x.Sequence is null && y.Sequence is not null)
-            return 1;
-        if (x.Sequence is not null && y.Sequence is null)
-            return -1;
 
         return 0;
     }

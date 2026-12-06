@@ -1,8 +1,7 @@
 using Core.ComponentModel.Modifier;
 
-public record NormalEmit : IEmit
+public record NormalEmit(uint Sequence) : IEmit
 {
-	public uint? Sequence { get; set; }
 	public void OnEmit(IBulletEmitInfo bulletEmitInfo, EmitInfo emitInfo)
 	{
 		var bulletNode = bulletEmitInfo.BulletPrefab.Instantiate();

@@ -3,8 +3,8 @@ using Core.ComponentModel.Modifier;
 [GlobalClass]
 public partial class NormalEmitConfig : ModifierConfig<IEmit>
 {
-	protected override IEmit ModifierInit()
+	protected override IEmit CreateModifier()
 	{
-		return new NormalEmit();
+		return new NormalEmit(ModifierSequenceManager.GetSequence());
 	}
 }

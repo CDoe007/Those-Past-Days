@@ -22,7 +22,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
         return ModifierContainers.SelectMany(c => c.GetComponents());
     }
 
-    public IEnumerable<T> GetComponents<T>() where T : class, IComponent
+    public IEnumerable<T> GetComponents<T>() where T : IComponent
     {
         // 单容器是最常见的情况：直接透传下层集合，避免归并器的分配。
         if (ModifierContainers.Count == 0)
@@ -34,7 +34,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
     }
 
     // 多容器时按 ModifierComparer 做去重归并，保留原本的 Priority/Sequence 全局顺序。
-    IEnumerable<T> Merge<T>() where T : class, IComponent
+    IEnumerable<T> Merge<T>() where T : IComponent
     {
         var pq = new PriorityQueue<(IModifier value, int source), IModifier>(ModifierComparer<IModifier>.Instance);
         var enumerators = new List<IEnumerator<T>>();
@@ -81,7 +81,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
         return false;
     }
 
-    public IEnumerable<T> GetModifiers<T>() where T : class, IModifier
+    public IEnumerable<T> GetModifiers<T>() where T : IModifier
     {
         var modifiers = GetComponents<T>();
 

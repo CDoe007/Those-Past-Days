@@ -1,4 +1,1 @@
-public record NormalBulletEmitInfo(PackedScene BulletPrefab, float Speed) : IBulletEmitInfo
-{
-	public uint? Sequence { get; set; }
-}
+public record NormalBulletEmitInfo(uint Sequence, PackedScene BulletPrefab, float Speed) : IBulletEmitInfo;

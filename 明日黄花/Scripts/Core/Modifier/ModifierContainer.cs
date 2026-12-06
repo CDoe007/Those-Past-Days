@@ -10,32 +10,25 @@ public class ModifierContainer : IModifierContainer
 
     public int Count => components.Count;
 
-    public void AddModifier<T>(T modifier) where T : class, IModifier
+    public void AddModifier<T>(T modifier) where T : IModifier
     {
-        if (modifier.IsActive())
-        {
-            GD.PrintErr($"{modifier.DisplayName} is Active");
-            return;
-        }
         if (!components.Add(modifier))
             return;
 
         SortedSet<T> set;
         if (Modifiers.TryGetValue(typeof(T), out var boxed))
-        {
             set = (SortedSet<T>)boxed;
-        }
         else
         {
             set = new SortedSet<T>(ModifierComparer<T>.Instance);
             Modifiers.Add(typeof(T), set);
         }
 
-        modifier.Active();
+        modifier.EnterContainer();
         set.Add(modifier);
     }
 
-    public bool RemoveModifier<T>(T modifier) where T : class, IModifier
+    public bool RemoveModifier<T>(T modifier) where T : IModifier
     {
         if (!Modifiers.TryGetValue(typeof(T), out var boxed))
             return false;
@@ -48,14 +41,14 @@ public class ModifierContainer : IModifierContainer
         if (set.Count == 0)
             Modifiers.Remove(typeof(T));
 
-        modifier.Inactive();
+        modifier.ExitContainer();
         return true;
     }
 
     public void ClearModifiers()
     {
         foreach (var modifier in components)
-            modifier.Inactive();
+            modifier.ExitContainer();
 
         Modifiers.Clear();
         components.Clear();
@@ -67,18 +60,17 @@ public class ModifierContainer : IModifierContainer
 
     // 零分配查询：命中时直接返回内部有序集合（隐式转换为 IEnumerable<T>，不复制、不装箱）；
     // 未命中返回静态空数组。返回的是内部集合的视图，调用方不要反向修改它。
-    public IEnumerable<T> GetComponents<T>() where T : class, IComponent
+    public IEnumerable<T> GetComponents<T>() where T : IComponent
         => Modifiers.TryGetValue(typeof(T), out var set) && set is IEnumerable<T> typed
             ? typed
             : Array.Empty<T>();
 
     public bool HasComponent<T>() where T : IComponent => Modifiers.ContainsKey(typeof(T));
 
-    public IEnumerable<T> GetModifiers<T>() where T : class, IModifier
+    public IEnumerable<T> GetModifiers<T>() where T : IModifier
     {
         var modifiers = GetComponents<T>();
 
-        // 没有规则时直接把内部集合同一实例返回，省掉 ToArray() 的拷贝分配。
         if (!HasComponent<IModifierRule<T>>())
             return modifiers;
 

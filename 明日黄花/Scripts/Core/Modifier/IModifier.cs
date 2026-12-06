@@ -8,26 +8,13 @@ public interface IModifier : IComponent
 
     public string Description => string.Empty;
 
-    public uint? Sequence { get; protected set; }
+    public uint Sequence { get; init; }
 
-    public virtual bool IsActive() => Sequence is { };
-
-    public virtual void Active()
+    public virtual void EnterContainer()
     {
-        Sequence = ModifierSequenceManager.GetSequence();
-        OnActive();
     }
 
-    public virtual void OnActive()
-    { }
-
-    public virtual void Inactive()
+    public virtual void ExitContainer()
     {
-        OnInactive();
-        Sequence = null;
     }
-
-    public virtual void OnInactive()
-    { }
-
 }
