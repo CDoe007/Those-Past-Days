@@ -16,7 +16,7 @@ public partial class Attack : PlayerStateBase
 		var bullets = ((IModifierContainerNode)Player).GetModifiers<IBulletEmitInfo>();
 		foreach (var mod in emits)
 			foreach (var bullet in bullets)
-				mod.OnEmit(bullet, new PlayerEmitInfo(GetTree().Root, Player));
+				mod.OnEmit(bullet, new PlayerEmitInfo(GetTree().CurrentScene, Player));
 	}
 
 	public override void Update(double delta)

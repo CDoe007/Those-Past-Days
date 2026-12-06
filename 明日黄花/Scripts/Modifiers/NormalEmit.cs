@@ -5,7 +5,6 @@ public record NormalEmit(uint Sequence) : IEmit
 	public void OnEmit(IBulletEmitInfo bulletEmitInfo, EmitInfo emitInfo)
 	{
 		var bulletNode = bulletEmitInfo.BulletPrefab.Instantiate();
-		emitInfo.Parent.AddChild(bulletNode);
 		if (emitInfo is PlayerEmitInfo playerEmitInfo)
 		{
 			if (bulletNode is RigidBody2D rigidBody)
@@ -16,9 +15,8 @@ public record NormalEmit(uint Sequence) : IEmit
 			}
 
 			if (bulletNode is IModifierContainerNode node)
-			{
 				node.AddChild(playerEmitInfo.Player);
-			}
 		}
+		emitInfo.Parent.AddChild(bulletNode);
 	}
 }

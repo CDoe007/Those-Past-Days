@@ -1,0 +1,39 @@
+# 本文件本身固定 LF，避免 checkout 后被自动转成 CRLF
+.gitattributes text eol=lf
+
+# ============================================================
+# Git LFS 规则（仓库级）
+# 二进制资源一律走 LFS，避免把仓库越撑越大。
+# 注意：本文件由 git lfs track 维护，增删规则请成对修改本文件与
+#       明日黄花/.gitattributes，保持两处一致。
+# ============================================================
+
+# ---- 图片 ----
+*.png      filter=lfs diff=lfs merge=lfs -text
+*.jpg      filter=lfs diff=lfs merge=lfs -text
+*.jpeg     filter=lfs diff=lfs merge=lfs -text
+*.webp     filter=lfs diff=lfs merge=lfs -text
+*.tga      filter=lfs diff=lfs merge=lfs -text
+*.psd      filter=lfs diff=lfs merge=lfs -text
+*.aseprite filter=lfs diff=lfs merge=lfs -text
+*.exr      filter=lfs diff=lfs merge=lfs -text
+
+# ---- 音频 ----
+*.wav      filter=lfs diff=lfs merge=lfs -text
+*.ogg      filter=lfs diff=lfs merge=lfs -text
+*.mp3      filter=lfs diff=lfs merge=lfs -text
+*.flac     filter=lfs diff=lfs merge=lfs -text
+
+# ---- 视频 ----
+*.mp4      filter=lfs diff=lfs merge=lfs -text
+*.webm     filter=lfs diff=lfs merge=lfs -text
+
+# ---- 字体 ----
+*.ttf      filter=lfs diff=lfs merge=lfs -text
+*.otf      filter=lfs diff=lfs merge=lfs -text
+
+# ---- 3D 资源 ----
+*.fbx      filter=lfs diff=lfs merge=lfs -text
+*.glb      filter=lfs diff=lfs merge=lfs -text
+*.gltf     filter=lfs diff=lfs merge=lfs -text
+*.blend    filter=lfs diff=lfs merge=lfs -text

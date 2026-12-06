@@ -1,2 +1,37 @@
-# Godot 4+ specific ignores
+# ============================================================
+# 明日黄花 —— Git 忽略规则
+# ============================================================
+
+# ---------- Godot 引擎生成物 ----------
 .godot/
+.mono/
+
+# ---------- 构建产物 ----------
+/bin/
+/obj/
+
+# ---------- IDE / 编辑器个人配置 ----------
+# JetBrains Rider / IntelliJ
+.idea/
+*.sln.DotSettings.user
+*.DotSettings.user
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.csproj.user
+
+# VS Code
+# Godot 生成的 launch.json / tasks.json 里填的是本机引擎绝对路径，
+# settings.json 里是个人插件配置，都不适合提交。
+# 若以后想共享调试配置，把下面两行取消注释即可：
+.vscode/
+# !.vscode/launch.json
+# !.vscode/tasks.json
+# !.vscode/extensions.json
+
+# ---------- 操作系统 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
