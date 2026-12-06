@@ -1,8 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using Core.ComponentModel.Modifier;
 
 namespace Core.AttributeSet;
 
-public class AttributeSet : Dictionary<string, object>, IModifierContainerNode
+public class AttributeSet : Dictionary<Type, object>, IModifierContainerNode
 {
     public ModifierContainer ModifierContainer { get; init; }
 
@@ -15,10 +16,24 @@ public class AttributeSet : Dictionary<string, object>, IModifierContainerNode
     }
 
 
-    public AttributeInfo<T> AddValue<T>(string name, T value) where T : notnull
+    public AttributeInfo<T> AddValue<T>(T value) where T : notnull
     {
         var attributeInfo = new AttributeInfo<T>(value, ModifierContainerSet);
-        Add(name, attributeInfo);
+        Add(typeof(T), attributeInfo);
         return attributeInfo;
+    }
+
+    public AttributeInfo<T> GetValue<T>() => (AttributeInfo<T>)this[typeof(T)];
+
+    public bool TryGetValue<T>([MaybeNullWhen(false)] out AttributeInfo<T> info)
+    {
+        if (TryGetValue(typeof(T), out var boxed) && boxed is AttributeInfo<T> typed)
+        {
+            info = typed;
+            return true;
+        }
+
+        info = null;
+        return false;
     }
 }

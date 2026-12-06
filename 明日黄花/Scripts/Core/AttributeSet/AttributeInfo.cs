@@ -27,4 +27,6 @@ public sealed class AttributeInfo<T> : ModifierContainer
     public void AddModifierCalculate(IModifierCalculate<T> modifierCalculate) => AddModifier(modifierCalculate);
 
     public bool RemoveModifierCalculate(IModifierCalculate<T> modifierCalculate) => RemoveModifier(modifierCalculate);
+
+    public static explicit operator T(AttributeInfo<T> a) => a.CurrentValue;
 }
