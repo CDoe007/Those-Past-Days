@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://d2ypnxn5qtca7" path="res://Scripts/Player/StateMachine/States/Idle.cs" id="3_gntrk"]
 [ext_resource type="Script" uid="uid://baqa0a373xyxl" path="res://Scripts/Player/StateMachine/States/Normal.cs" id="3_yoq75"]
 [ext_resource type="Script" uid="uid://cmt3ra1f65qc2" path="res://Scripts/Modifiers/NormalEmitConfig.cs" id="4_o3h8g"]
+[ext_resource type="Script" uid="uid://w1cbf5l0c2g8" path="res://Scripts/Modifiers/BulletLifetimeConfig.cs" id="5_1e7my"]
 [ext_resource type="Script" uid="uid://bx1i0gu70x6kp" path="res://Scripts/Player/StateMachine/States/Run.cs" id="5_nn08x"]
 [ext_resource type="Script" uid="uid://cpny5kjnh5iha" path="res://Scripts/Player/StateMachine/States/Airborne.cs" id="6_nn08x"]
 [ext_resource type="Script" uid="uid://bifiaf6jjineb" path="res://Scripts/Player/StateMachine/States/Fall.cs" id="7_bhhdu"]
@@ -25,9 +26,14 @@ metadata/_custom_type_script = "uid://c2xevu33ejcos"
 script = ExtResource("4_o3h8g")
 metadata/_custom_type_script = "uid://cmt3ra1f65qc2"
 
+[sub_resource type="Resource" id="Resource_a8j4v"]
+script = ExtResource("5_1e7my")
+lifetimeSeconds = 1.0
+metadata/_custom_type_script = "uid://w1cbf5l0c2g8"
+
 [sub_resource type="Resource" id="Resource_yoq75"]
 script = ExtResource("3_glx4g")
-configs = Array[Object]([SubResource("Resource_ksbbd"), SubResource("Resource_glx4g")])
+configs = Array[Object]([SubResource("Resource_ksbbd"), SubResource("Resource_glx4g"), SubResource("Resource_a8j4v")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3f5jr"]
