@@ -30,10 +30,73 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
         if (ModifierContainers.Count == 1)
             return ModifierContainers[0].GetComponents<T>();
 
-        return Merge<T>();
+        // 双容器是最常见的有子容器的情况：先按类型短路，只有两侧都命中才真正归并。
+        if (ModifierContainers.Count == 2)
+        {
+            var first = ModifierContainers[0];
+            var second = ModifierContainers[1];
+            ArgumentNullException.ThrowIfNull(first);
+            ArgumentNullException.ThrowIfNull(second);
+
+            var firstHas = first.HasComponent<T>();
+            var secondHas = second.HasComponent<T>();
+            if (!firstHas)
+                return secondHas ? second.GetComponents<T>() : Array.Empty<T>();
+            if (!secondHas)
+                return first.GetComponents<T>();
+
+            return MergeTwo<T>(first, second);
+        }
+
+        return MergeMany<T>();
     }
-    
-    IEnumerable<T> Merge<T>() where T : IComponent
+
+    // 两个有序集合的双路归并：顺序与去重规则与 MergeMany 一致，但不建堆、不建枚举器列表。
+    static IEnumerable<T> MergeTwo<T>(IModifierContainer first, IModifierContainer second) where T : IComponent
+    {
+        using var firstEnumerator = first.GetComponents<T>().GetEnumerator();
+        using var secondEnumerator = second.GetComponents<T>().GetEnumerator();
+
+        var hasFirst = firstEnumerator.MoveNext();
+        var hasSecond = secondEnumerator.MoveNext();
+        var hasLast = false;
+        var lastSequence = 0u;
+
+        while (hasFirst || hasSecond)
+        {
+            bool takeFirst;
+            if (!hasSecond)
+                takeFirst = true;
+            else if (!hasFirst)
+                takeFirst = false;
+            else
+                takeFirst = ModifierComparer<IModifier>.CompareModifiers(
+                    (IModifier)firstEnumerator.Current, (IModifier)secondEnumerator.Current) <= 0;
+
+            T current;
+            if (takeFirst)
+            {
+                current = firstEnumerator.Current;
+                hasFirst = firstEnumerator.MoveNext();
+            }
+            else
+            {
+                current = secondEnumerator.Current;
+                hasSecond = secondEnumerator.MoveNext();
+            }
+
+            var sequence = ((IModifier)current).Sequence;
+            if (hasLast && sequence == lastSequence)
+                continue; // 与 MergeMany 相同：同一 Sequence 只产出一次
+
+            lastSequence = sequence;
+            hasLast = true;
+            yield return current;
+        }
+    }
+
+    // 多容器时按 ModifierComparer 做去重归并，保留原本的 Priority/Sequence 全局顺序。
+    IEnumerable<T> MergeMany<T>() where T : IComponent
     {
         var pq = new PriorityQueue<(IModifier value, int source), IModifier>(ModifierComparer<IModifier>.Instance);
         var enumerators = new List<IEnumerator<T>>();
@@ -52,7 +115,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
             while (pq.TryDequeue(out var item, out _))
             {
                 var (value, srcIdx) = item;
-                if (!hasLast || last != value)
+                if (!hasLast || last.Sequence != value.Sequence)
                 {
                     yield return (T)value;
                     last = value;
@@ -84,7 +147,6 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
     {
         var modifiers = GetComponents<T>();
 
-        // 没有规则时直接把内部集合同一实例返回，省掉 ToArray() 的拷贝分配。
         if (!HasComponent<IModifierRule<T>>())
             return modifiers;
 
