@@ -3,9 +3,9 @@
 /// </summary>
 public readonly record struct HurtResult(
     bool IsHurtApplied,
-    IHurt? HurtInfo = null,
-    double PreviousHealth = 0,
-    double CurrentHealth = 0)
+    IHurt? HurtInfo,
+    double PreviousHealth,
+    double CurrentHealth)
 {
     public double AppliedHurt => Math.Max(0, PreviousHealth - CurrentHealth);
 
