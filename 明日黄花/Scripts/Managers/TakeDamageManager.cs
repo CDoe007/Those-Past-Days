@@ -8,12 +8,11 @@ public abstract partial class TakeDamageManager : Node, ITakeDamage
     IModifierContainer? container;
     public HealthManager HealthManager => healthManager!;
     public IModifierContainer Container => container!;
-    public virtual void Setup(HealthManager _healthManager, IModifierContainer? _container = null)
+    public virtual void Setup(HealthManager _healthManager, IModifierContainer _container)
     {
         healthManager = _healthManager;
         container = _container;
     }
 
     public abstract DamageResult TakeDamage(IDamage damageInfo);
-
 }

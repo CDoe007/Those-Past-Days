@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://28g0esfoq205"]
 
 [ext_resource type="Script" uid="uid://e07ckc7fpsrc" path="res://Scripts/Enemies/EnemyBase.cs" id="1_base"]
-[ext_resource type="Script" uid="uid://clh0j7ereka8o" path="res://Scripts/Boxes/EnemyHurtBox.cs" id="2_hurt"]
-[ext_resource type="Script" uid="uid://0xppljoe347v" path="res://Scripts/Boxes/EnemyHitBox.cs" id="3_hit"]
+[ext_resource type="Script" uid="uid://gq7vjshuwu40" path="res://Scripts/Boxes/EnemyHurtbox.cs" id="2_hurt"]
+[ext_resource type="Script" uid="uid://bae7yqlyxno3h" path="res://Scripts/Boxes/EnemyHitbox.cs" id="3_hit"]
 [ext_resource type="Script" uid="uid://bo0oa0abfo40j" path="res://Scripts/Enemy/Managers/EnemyHealthManager.cs" id="4_health"]
 [ext_resource type="Script" uid="uid://8rnbj2rwfgjc" path="res://Scripts/Enemy/Managers/EnemyTakeDamageManager.cs" id="5_damage"]
 [ext_resource type="Script" uid="uid://byvrjmp8qa0u1" path="res://Scripts/Enemy/Managers/EnemyKnockbackManager.cs" id="6_knockback"]
@@ -33,21 +33,23 @@ metadata/_custom_type_script = "uid://bo0oa0abfo40j"
 script = ExtResource("5_damage")
 metadata/_custom_type_script = "uid://8rnbj2rwfgjc"
 
-[node name="EnemyKnockbackManager" type="Node" parent="." unique_id=1958352652]
+[node name="EnemyKnockbackManager" type="Node" parent="." unique_id=2055809888]
 script = ExtResource("6_knockback")
+metadata/_custom_type_script = "uid://byvrjmp8qa0u1"
 
-[node name="Hurtbox" type="Area2D" parent="." unique_id=1827922900]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=127219761]
 collision_layer = 256
 collision_mask = 0
 script = ExtResource("2_hurt")
+metadata/_custom_type_script = "uid://gq7vjshuwu40"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=75521320]
 shape = SubResource("CapsuleShape2D_7fd37")
 
-[node name="EnemyHitBox" type="Area2D" parent="." unique_id=1617192987]
+[node name="EnemyHitbox" type="Area2D" parent="." unique_id=1617192987]
 collision_layer = 1024
 collision_mask = 128
 script = ExtResource("3_hit")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemyHitBox" unique_id=1949521048]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemyHitbox" unique_id=1949521048]
 shape = SubResource("CapsuleShape2D_7fd37")

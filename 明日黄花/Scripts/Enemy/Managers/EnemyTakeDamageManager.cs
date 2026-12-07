@@ -7,7 +7,7 @@ public partial class EnemyTakeDamageManager : TakeDamageManager
 {
     public override DamageResult TakeDamage(IDamage damageInfo)
     {
-        if (damageInfo is not DamageInfoForEnemy enemyDamageInfo || HealthManager is null)
+        if (damageInfo is not DamageInfoForEnemy enemyDamageInfo)
             return new DamageResult(false, damageInfo, null);
 
         IHurt hurtInfo = new HurtInfoForEnemy(enemyDamageInfo.Amount);

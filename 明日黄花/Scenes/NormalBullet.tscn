@@ -31,10 +31,11 @@ modConfigs = SubResource("Resource_ffi1c")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1424974380]
 shape = SubResource("CircleShape2D_8b2s5")
 
-[node name="BulletHitbox" type="Area2D" parent="." unique_id=1992478897]
+[node name="BulletHitbox" type="Area2D" parent="." unique_id=96604699]
 collision_layer = 512
 collision_mask = 256
 script = ExtResource("5_pctrt")
+metadata/_custom_type_script = "uid://08m2vukok4ok"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BulletHitbox" unique_id=1025333436]
 shape = SubResource("CircleShape2D_8b2s5")

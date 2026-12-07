@@ -4,7 +4,7 @@ using Core.ComponentModel;
 /// 敌人的接触攻击盒：把固定伤害与随时间衰减的击退交给玩家受击盒。
 /// </summary>
 [GlobalClass]
-public partial class EnemyHitBox : Hitbox, IHitSender
+public partial class EnemyHitbox : Hitbox, IHitSender
 {
     [Export] double damage = 1.0;
     [Export] Vector2 knockbackForce = new(220f, -120f);
@@ -21,7 +21,7 @@ public partial class EnemyHitBox : Hitbox, IHitSender
 
     public override void OnCollisionEntered(Node node)
     {
-        if (node is not HurtBox hurtBox || hurtBox.HitReceiver is not { } receiver)
+        if (node is not Hurtbox hurtbox || hurtbox.HitReceiver is not { } receiver)
             return;
 
         OnHitSend(receiver);
@@ -29,7 +29,7 @@ public partial class EnemyHitBox : Hitbox, IHitSender
 
     public override void OnCollisionExited(Node node)
     {
-        if (node is HurtBox hurtBox && hurtBox.HitReceiver is Node receiver && GodotObject.IsInstanceValid(receiver))
+        if (node is Hurtbox hurtbox && hurtbox.HitReceiver is Node receiver && GodotObject.IsInstanceValid(receiver))
             hitTargets.Remove(receiver.GetInstanceId());
     }
 

@@ -17,7 +17,7 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 	PlayerHealthManager? playerHealthManager;
 	PlayerTakeDamageManager? playerTakeDamageManager;
 	PlayerKnockbackManager? playerKnockbackManager;
-	PlayerHurtBox? playerHurtBox;
+	PlayerHurtbox? playerHurtbox;
 
 	#endregion
 
@@ -60,14 +60,14 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 		playerHealthManager = GetNode<PlayerHealthManager>("PlayerHealthManager");
 		playerTakeDamageManager = GetNode<PlayerTakeDamageManager>("PlayerTakeDamageManager");
 		playerKnockbackManager = GetNode<PlayerKnockbackManager>("PlayerKnockbackManager");
-		playerHurtBox = GetNode<PlayerHurtBox>("HurtBox");
+		playerHurtbox = GetNode<PlayerHurtbox>("Hurtbox");
 
 
 		StateMachine.Setup(this);
 		PlayerHealthManager.Setup(this);
 		playerTakeDamageManager.Setup(PlayerHealthManager, this);
 		playerKnockbackManager.Setup(this);
-		playerHurtBox.Setup(this);
+		playerHurtbox.Setup(this);
 	}
 
 	public override void _PhysicsProcess(double delta)

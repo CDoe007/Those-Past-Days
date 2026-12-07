@@ -2,10 +2,10 @@ public record BulletHit(uint Sequence) : IBulletCollisionResponse
 {
     public void OnCollisionEntered(IBullet bullet, Node self, Node node)
     {
-        if (self is not BulletHitbox hitbox || node is not HurtBox hurtBox)
+        if (self is not BulletHitbox hitbox || node is not Hurtbox hurtbox)
             return;
 
-        if (hurtBox.HitReceiver is not { } receiver || receiver is not Node receiverNode || !GodotObject.IsInstanceValid(receiverNode))
+        if (hurtbox.HitReceiver is not { } receiver || receiver is not Node receiverNode || !GodotObject.IsInstanceValid(receiverNode))
             return;
 
         hitbox.HitSender.OnHitSend(receiver);

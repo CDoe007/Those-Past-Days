@@ -7,7 +7,7 @@
 - `Scenes/Main.tscn` 是主场景。`Scenes/Player.tscn` 配置玩家状态和发射词条，并引用普通子弹场景 `Scenes/NormalBullet.tscn`。
 - `Scripts/Player/` 包含玩家行为和状态机，普通子弹的宿主脚本位于 `Scripts/Player/Bullet/NormalBullet.cs`。
 - `Scripts/Core/` 存放可复用的状态机、词条容器、属性和组件抽象。`Scripts/Interface/` 定义子弹及其词条的行为接口，`Scripts/Modifiers/` 存放具体词条与配置，`Scripts/Record/` 存放发射数据与命中/伤害/受伤/击退数据（`HP` 资源也在这里）。
-- `Scripts/Boxes/` 存放命中盒与受击盒（`HitBox`/`HurtBox` 及玩家、敌人子类），`Scripts/Managers/` 存放血量、受伤、击退管理器，`Scripts/Enemies/` 存放敌人基类 `EnemyBase`。
+- `Scripts/Boxes/` 存放命中盒与受击盒：`Hitbox` 是抽象基类，`Hurtbox` 是受击盒基类，具体节点为 `BulletHitbox`、`EnemyHitbox`、`PlayerHurtbox`、`EnemyHurtbox`。`Scripts/Managers/` 存放血量、受伤、击退管理器（抽象基类 + 玩家/敌人具体实现），`Scripts/Enemies/` 存放实现 `IHitReceiver`、`IModifierContainerNode` 的敌人基类 `EnemyBase`。
 - `Assets/Player/Movement/` 存放玩家移动动画资源。`addons/godot_ai/` 是 Godot 编辑器和运行时插件。
 
 ## Build, Run, and Test
@@ -23,9 +23,18 @@ godot --headless --path . --editor --quit  # Import/check project in headless ed
 
 Use a Godot 4.7.2 .NET-enabled installation and the .NET SDK required by the project (`net11.0`). No automated test suite is configured; verify gameplay changes in the editor, especially player movement, jumping, and state transitions.
 
+外部 `dotnet build` 会重写 `.godot/mono/temp/bin`。如果 Godot 编辑器正开着，它可能无法卸载旧程序集，控制台会出现 `NET: Failed to unload assemblies` 或 `Giving up on assembly reloading`；此时 C# 脚本和全局类可能停留在旧版本。保存场景后**完全关闭并重新打开编辑器**，不要只使用 Reload Project。Godot 侧对应问题见 [issue #78513](https://github.com/godotengine/godot/issues/78513)。
+
 ## Coding Style and Naming
 
 Follow the existing C# style: four-space indentation, braces on their own lines, `PascalCase` for types and public members, and `camelCase` for locals and private fields. Keep related player states in `Scripts/Player/StateMachine/States/`; put engine-independent reusable behavior under the matching `Scripts/Core/` area. Use descriptive file names matching their main type. Preserve Godot `.uid` sidecar files when moving or renaming scripts, and update scene references when changing node or resource paths. Match the surrounding language in comments; existing comments include Chinese.
+
+### Godot C# 脚本类
+
+- `[GlobalClass]` 的 C# 类名必须与文件名**完全一致（含大小写）**。例如文件名是 `Hitbox.cs`，类名就必须是 `class Hitbox`；`Hitbox.cs` 里写 `class HitBox`（或反过来）会让 Godot 的 `ScriptManagerBridge` 注册同一个类型两次，报 `An item with the same key has already been added. Key: Hitbox`，并导致全局类缺失、创建节点列表搜不到。
+- 抽象类不会出现在“创建 Node”列表里，这是正常的。需要可实例化的命中盒时使用具体子类 `BulletHitbox` 或 `EnemyHitbox`，或新增一个非抽象、带 `[GlobalClass]` 的子类。
+- `addons/rider-plugin/bin/windows` 下可能出现 `~rider-...TMP` 之类的隐藏临时文件，通常是编辑器加载 GDExtension/热重载留下的。先关闭编辑器再清理，不要提交这些文件。
+- 修改 `[GlobalClass]` 类名或增删此类脚本后，除了 `dotnet build`，还要重启编辑器让全局类缓存重新生成；只刷新文件系统不够。
 
 ## Modifiers (词条)
 
@@ -39,7 +48,7 @@ Follow the existing C# style: four-space indentation, braces on their own lines,
 
 命中到受伤的固定顺序（改这里必须同步 `策划案/词条设计.md`）：
 
-1. 发送方：`NormalBullet.OnHitSend` 命中 `IHitReceiver` 时先按 `HashSet<ulong>` 去重，构造 `DamageInfo`，遍历 `IBulletHit` 改写伤害并决定去留，再把 `DamageInfoForEnemy` / `KnockbackInfoForEnemy` 装进 `ComponentContainer<IHitInfo>`；`EnemyHitBox` 同理发送 `*ForPlayer`。无命中词条时默认不穿透。
+1. 发送方：`NormalBullet.OnHitSend` 命中 `IHitReceiver` 时先按 `HashSet<ulong>` 去重，构造 `DamageInfo`，遍历 `IBulletHit` 改写伤害并决定去留，再把 `DamageInfoForEnemy` / `KnockbackInfoForEnemy` 装进 `ComponentContainer<IHitInfo>`；`EnemyHitbox` 同理发送 `*ForPlayer`。无命中词条时默认不穿透。
 2. 子弹销毁统一走 `IBullet.Despawn(DespawnReason)`：先派发 `IBulletDespawn`，再 `QueueFree`。`BulletLifetime` / `BulletDespawnOnCollision` / `BulletSplit` 都调它，不要再直接 `QueueFree`。
 3. 接收方：`Player` / `EnemyBase` 实现 `IHitReceiver`，解析 `ComponentContainer<IHitInfo>`：`ITakeDamage` 把 `DamageInfoForEnemy/Player` 翻译成 `HurtInfoForEnemy/Player` 交给 `HealthManager.Hurt`；`KnockbackManager` 施加击退并写回结果。受击盒只负责把宿主的 receiver 暴露给发送方。
 4. 伤害与受伤类型必须成对：对敌用 `*ForEnemy`、对玩家用 `*ForPlayer`，用错类型会被结算方静默丢弃。

@@ -18,7 +18,7 @@
 [ext_resource type="Script" uid="uid://b6oojtsrnbk5t" path="res://Scripts/Record/HP.cs" id="14_hp"]
 [ext_resource type="Script" uid="uid://wkodlopa6egv" path="res://Scripts/Player/Managers/PlayerHealthManager.cs" id="15_health"]
 [ext_resource type="Script" uid="uid://bows2qbi81yoj" path="res://Scripts/Player/Managers/PlayerTakeDamageManager.cs" id="16_takedamage"]
-[ext_resource type="Script" uid="uid://n76tqytela10" path="res://Scripts/Boxes/PlayerHurtBox.cs" id="17_hurtbox"]
+[ext_resource type="Script" uid="uid://dpxoy4cdnbq0v" path="res://Scripts/Boxes/PlayerHurtbox.cs" id="17_hurtbox"]
 [ext_resource type="Script" uid="uid://c4d0e78auwme1" path="res://Scripts/Player/Managers/PlayerKnockbackManager.cs" id="18_knockback"]
 
 [sub_resource type="Resource" id="Resource_ksbbd"]
@@ -99,10 +99,11 @@ metadata/_custom_type_script = "uid://bows2qbi81yoj"
 script = ExtResource("18_knockback")
 metadata/_custom_type_script = "uid://c4d0e78auwme1"
 
-[node name="HurtBox" type="Area2D" parent="." unique_id=1636827376]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=762864529]
 collision_layer = 128
 collision_mask = 0
 script = ExtResource("17_hurtbox")
+metadata/_custom_type_script = "uid://dpxoy4cdnbq0v"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtBox" unique_id=639306900]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=639306900]
 shape = SubResource("CapsuleShape2D_3f5jr")

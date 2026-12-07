@@ -3,7 +3,7 @@
 /// 具体解析与分派由宿主（<see cref="Player"/> / <see cref="EnemyBase"/>）完成。
 /// </summary>
 [GlobalClass]
-public partial class HurtBox : Area2D
+public partial class Hurtbox : Area2D
 {
     IHitReceiver? hitReceiver;
     IModifierContainer? container;

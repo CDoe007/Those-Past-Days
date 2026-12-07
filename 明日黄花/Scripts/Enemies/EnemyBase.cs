@@ -5,7 +5,7 @@ using Core.ComponentModel;
 /// 击退速度与运动速度分离存放，移动前才加和，保证 <see cref="CharacterBody2D.Velocity"/> 始终只表示自身运动。
 /// </summary>
 [GlobalClass]
-public partial class EnemyBase : CharacterBody2D, IHitReceiver
+public partial class EnemyBase : CharacterBody2D, IHitReceiver, IModifierContainerNode
 {
     /// <summary>所有敌人自动加入的分组，供追踪类词条就近索敌。</summary>
     public const string GroupName = "Enemies";
@@ -19,7 +19,7 @@ public partial class EnemyBase : CharacterBody2D, IHitReceiver
 
     EnemyKnockbackManager? knockbackManager;
 
-    EnemyHurtBox? hurtBox;
+    EnemyHurtbox? hurtbox;
 
     #endregion
 
@@ -31,9 +31,20 @@ public partial class EnemyBase : CharacterBody2D, IHitReceiver
 
     public EnemyKnockbackManager KnockbackManager => knockbackManager!;
 
+    public ModifierContainer ModifierContainer { get; init; }
+
+    public ModifierContainerSet ModifierContainerSet { get; init; }
+
+
     public Vector2 KnockbackVelocity;
 
     #endregion
+
+    public EnemyBase()
+    {
+        ModifierContainer = new();
+        ModifierContainerSet = new(ModifierContainer);
+    }
 
     public override void _Ready()
     {
@@ -42,11 +53,11 @@ public partial class EnemyBase : CharacterBody2D, IHitReceiver
         healthManager = GetNode<EnemyHealthManager>("EnemyHealthManager");
         takeDamage = GetNode<EnemyTakeDamageManager>("EnemyTakeDamageManager");
         knockbackManager = GetNode<EnemyKnockbackManager>("EnemyKnockbackManager");
-        hurtBox = GetNode<EnemyHurtBox>("Hurtbox");
+        hurtbox = GetNode<EnemyHurtbox>("Hurtbox");
 
         HealthManager.Setup(this);
-        takeDamage.Setup(HealthManager);
-        hurtBox.Setup(this);
+        takeDamage.Setup(HealthManager, this);
+        hurtbox.Setup(this);
     }
 
     public override void _PhysicsProcess(double delta)
