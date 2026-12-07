@@ -1,33 +1,34 @@
-using Core.ComponentModel.Modifier;
+using Core.AttributeSet;
 
 public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 {
 	#region Exports
 
 	[Export] ModifierContainerConfig? modConfigs;
+	[Export] float baseDamage = 10f;
+	[Export] float baseKnockback = 180f;
 
 	#endregion
 
 
 	#region Nodes
 
-	Area2D? area;
-
-	#endregion
-
-	#region 其他Ready初始化参数
+	BulletHitbox? hitbox;
 
 	#endregion
 
 	#region 运行时参数
 
-
+	// 本发子弹自己的属性维度：命中词条只读这里，不直接依赖宿主字段。
+	readonly AttributeSet attributes = new();
+	AttributeInfo<Damage>? damageAttribute;
+	AttributeInfo<Knockback>? knockbackAttribute;
 
 	#endregion
 
 	#region 对外输出参数
 
-	public Area2D Area => area!;
+	public BulletHitbox Hitbox => hitbox!;
 
 	public ModifierContainer ModifierContainer { get; init; }
 
@@ -49,25 +50,20 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 	public override void _Ready()
 	{
+		// 每个属性维度只能 AddValue 一次；伤害/击退的基础值来自预制体的导出字段。
+		damageAttribute = attributes.AddValue(new Damage(baseDamage));
+		knockbackAttribute = attributes.AddValue(new Knockback(baseKnockback));
+
 		modConfigs!.AddRangeTo(ModifierContainer);
-		area = GetNode<Area2D>("Area2D");
-		Area.BodyEntered += OnCollisionEntered;
-		Area.AreaEntered += OnCollisionEntered;
+		hitbox = GetNode<BulletHitbox>("Area2D");
+
 		BodyEntered += OnCollisionEntered;
-		Area.BodyExited += OnCollisionExited;
-		Area.AreaExited += OnCollisionExited;
 		BodyExited += OnCollisionExited;
+
+		Hitbox.Setup(this, this);
 
 		foreach (var init in ((IModifierContainer)this).GetModifiers<IBulletInit>())
 			init.OnInit(this);
-	}
-
-	public override void _Notification(int what)
-	{
-		if (what == NotificationPredelete)
-			ModifierContainer.Dispose();
-
-		base._Notification(what);
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -80,25 +76,22 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		foreach (var update in updates)
 			update.OnUpdate(this, delta);
 
-		// 限时词条可能已经让子弹消失了，本轮不再处理碰撞。
 		if (IsQueuedForDeletion())
 			return;
 
-		IEnumerable<Node> collisions = [.. Area.GetOverlappingBodies(), .. Area.GetOverlappingAreas(), .. GetCollidingBodies()];
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
-		foreach (var collision in collisions.Distinct())
-			foreach (var response in responses)
-				response.OnCollisionUpdate(this, collision, delta);
+		foreach (var response in responses)
+			foreach (var collision in GetCollidingBodies())
+				response.OnCollisionUpdate(this, this, collision, delta);
 	}
 
 	public void OnCollisionEntered(Node node)
 	{
 		if (IsQueuedForDeletion())
 			return;
-
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
 		foreach (var response in responses)
-			response.OnCollisionEntered(this, node);
+			response.OnCollisionEntered(this, this, node);
 	}
 
 	public void OnCollisionExited(Node node)
@@ -108,6 +101,34 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
 		foreach (var response in responses)
-			response.OnCollisionExited(this, node);
+			response.OnCollisionExited(this, this, node);
+	}
+
+	public void OnHitSend(IHitReceiver receiver)
+	{
+		throw new NotImplementedException();
+	}
+
+	/// <summary>
+	/// 统一的销毁入口：先让 <see cref="IBulletDespawn"/> 词条处理「消失时」效果，再释放节点。
+	/// </summary>
+	public void Despawn(DespawnReason reason)
+	{
+		if (IsQueuedForDeletion())
+			return;
+
+		// 先快照：词条可能在 OnDespawn 里增删容器内的其它词条。
+		var despawns = ((IModifierContainer)this).GetModifiers<IBulletDespawn>().ToArray();
+		foreach (var despawn in despawns)
+			despawn.OnDespawn(this, reason);
+		QueueFree();
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete)
+			ModifierContainer.Dispose();
+
+		base._Notification(what);
 	}
 }

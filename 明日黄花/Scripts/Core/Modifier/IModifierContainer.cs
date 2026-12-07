@@ -1,7 +1,10 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
-public interface IModifierContainer : IComponentContainer
+public interface IModifierContainer
 {
+    public IEnumerable<IModifier> GetComponents();
+    public IEnumerable<T> GetComponents<T>() where T : IModifier;
+    public bool HasComponent<T>() where T : IModifier;
     public IEnumerable<T> GetModifiers<T>() where T : IModifier
     {
         var modifiers = GetComponents<T>();

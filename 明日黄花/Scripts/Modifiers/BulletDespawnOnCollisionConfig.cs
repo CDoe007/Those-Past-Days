@@ -1,5 +1,3 @@
-using Core.ComponentModel.Modifier;
-
 [GlobalClass]
 public partial class BulletDespawnOnCollisionConfig : ModifierConfig<IBulletCollisionResponse>
 {

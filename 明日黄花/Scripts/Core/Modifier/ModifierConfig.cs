@@ -1,4 +1,4 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 public abstract partial class ModifierConfig<T> : ModifierConfigBase where T : class, IModifier
 {

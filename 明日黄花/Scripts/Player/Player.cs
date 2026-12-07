@@ -1,6 +1,6 @@
-using Core.ComponentModel.Modifier;
+using Core.ComponentModel;
 
-public partial class Player : CharacterBody2D, IModifierContainerNode
+public partial class Player : CharacterBody2D, IModifierContainerNode, IHitReceiver
 {
 	#region Exports
 
@@ -14,6 +14,7 @@ public partial class Player : CharacterBody2D, IModifierContainerNode
 	#region Nodes
 
 	PlayerStateMachine? stateMachine;
+	PlayerHealthManager? playerHealthManager;
 
 	#endregion
 
@@ -24,9 +25,11 @@ public partial class Player : CharacterBody2D, IModifierContainerNode
 	#region 对外输出参数
 
 	public PlayerStateMachine StateMachine => stateMachine!;
+	public PlayerHealthManager PlayerHealthManager => playerHealthManager!;
 	public Vector2 Speed = Vector2.Zero;
 	public Facings Facing = Facings.Right;
-
+	public Vector2 KnockbackVelocity;
+	public bool IsDead { get; private set; }
 	public float MoveDirection => Input.GetAxis("RunLeft", "RunRight");
 	public float JumpVelocity => jumpVelocity;
 	public float MoveSpeed => moveSpeed;
@@ -46,16 +49,34 @@ public partial class Player : CharacterBody2D, IModifierContainerNode
 	public override void _Ready()
 	{
 		modsConfig!.AddRangeTo(ModifierContainer);
+
+
 		stateMachine = GetNode<PlayerStateMachine>("StateMachine");
-		stateMachine.Setup(this);
+		playerHealthManager = GetNode<PlayerHealthManager>("PlayerHealthManager");
+
+
+		StateMachine.Setup(this);
+		PlayerHealthManager.Setup(this);
 	}
 
 	public override void _PhysicsProcess(double delta)
 	{
 		StateMachine.Update(delta);
-		Velocity = Speed;
+		Velocity = Speed + KnockbackVelocity;
 		MoveAndSlide();
-		Speed = Velocity;
+		Speed = Velocity - KnockbackVelocity;
+	}
+
+	public void ApplyKnockback(Vector2 velocity) => KnockbackVelocity = velocity;
+
+	public void Die()
+	{
+		if (IsDead)
+			return;
+
+		IsDead = true;
+		SetPhysicsProcess(false);
+		QueueFree();
 	}
 
 	public override void _Notification(int what)
@@ -64,6 +85,16 @@ public partial class Player : CharacterBody2D, IModifierContainerNode
 			ModifierContainer.Dispose();
 
 		base._Notification(what);
+	}
+
+	public ComponentContainer<IHitResult> OnHitReceive(ComponentContainer<IHitInfo> hitInfo)
+	{
+		throw new NotImplementedException();
+	}
+
+	public ComponentContainer<IHitReceiverInfo> GetHitReceiverInfo()
+	{
+		throw new NotImplementedException();
 	}
 
 	#endregion

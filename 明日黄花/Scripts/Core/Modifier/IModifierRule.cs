@@ -1,4 +1,4 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 public interface IModifierRule<T> : IModifier where T : IModifier
 {

@@ -1,4 +1,4 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 public interface IModifierContainerNode : IModifierContainer
 {
@@ -10,17 +10,17 @@ public interface IModifierContainerNode : IModifierContainer
         return ((IModifierContainer)ModifierContainerSet).GetModifiers<T>();
     }
 
-    IEnumerable<IComponent> IComponentContainer.GetComponents()
+    IEnumerable<IModifier> IModifierContainer.GetComponents()
     {
         return ModifierContainerSet.GetComponents();
     }
 
-    IEnumerable<T> IComponentContainer.GetComponents<T>()
+    IEnumerable<T> IModifierContainer.GetComponents<T>()
     {
         return ModifierContainerSet.GetComponents<T>();
     }
 
-    bool IComponentContainer.HasComponent<T>()
+    bool IModifierContainer.HasComponent<T>()
     {
         return ModifierContainerSet.HasComponent<T>();
     }

@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Core.ComponentModel.Modifier;
 
 namespace Core.AttributeSet;
 
@@ -18,7 +17,8 @@ public class AttributeSet : Dictionary<Type, object>, IModifierContainerNode
 
     public AttributeInfo<T> AddValue<T>(T value) where T : notnull
     {
-        var attributeInfo = new AttributeInfo<T>(value, ModifierContainerSet);
+        var attributeInfo = new AttributeInfo<T>(value);
+        ((IModifierContainerNode)attributeInfo).AddChild(this);
         Add(typeof(T), attributeInfo);
         return attributeInfo;
     }

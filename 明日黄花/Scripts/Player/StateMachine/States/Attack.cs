@@ -1,5 +1,3 @@
-using Core.ComponentModel.Modifier;
-
 public partial class Attack : PlayerStateBase
 {
 	public override PlayerState State => PlayerState.Attack;

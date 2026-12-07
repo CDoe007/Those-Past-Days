@@ -1,4 +1,4 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 public class ModifierContainerSet(params List<IModifierContainer> modifierContainers) : IModifierContainer
 {
@@ -12,17 +12,17 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
 
     public virtual List<IModifierContainer> GetModifierContainers() => ModifierContainers;
 
-    public IEnumerable<IComponent> GetComponents()
+    public IEnumerable<IModifier> GetComponents()
     {
         if (ModifierContainers.Count == 0)
-            return Array.Empty<IComponent>();
+            return Array.Empty<IModifier>();
         if (ModifierContainers.Count == 1)
             return ModifierContainers[0].GetComponents();
 
         return ModifierContainers.SelectMany(c => c.GetComponents());
     }
 
-    public IEnumerable<T> GetComponents<T>() where T : IComponent
+    public IEnumerable<T> GetComponents<T>() where T : IModifier
     {
         // 单容器是最常见的情况：直接透传下层集合，避免归并器的分配。
         if (ModifierContainers.Count == 0)
@@ -52,7 +52,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
     }
 
     // 两个有序集合的双路归并：顺序与去重规则与 MergeMany 一致，但不建堆、不建枚举器列表。
-    static IEnumerable<T> MergeTwo<T>(IModifierContainer first, IModifierContainer second) where T : IComponent
+    static IEnumerable<T> MergeTwo<T>(IModifierContainer first, IModifierContainer second) where T : IModifier
     {
         using var firstEnumerator = first.GetComponents<T>().GetEnumerator();
         using var secondEnumerator = second.GetComponents<T>().GetEnumerator();
@@ -96,7 +96,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
     }
 
     // 多容器时按 ModifierComparer 做去重归并，保留原本的 Priority/Sequence 全局顺序。
-    IEnumerable<T> MergeMany<T>() where T : IComponent
+    IEnumerable<T> MergeMany<T>() where T : IModifier
     {
         var pq = new PriorityQueue<(IModifier value, int source), IModifier>(ModifierComparer<IModifier>.Instance);
         var enumerators = new List<IEnumerator<T>>();
@@ -134,7 +134,7 @@ public class ModifierContainerSet(params List<IModifierContainer> modifierContai
         }
     }
 
-    public bool HasComponent<T>() where T : IComponent
+    public bool HasComponent<T>() where T : IModifier
     {
         foreach (var container in ModifierContainers)
             if (container.HasComponent<T>())

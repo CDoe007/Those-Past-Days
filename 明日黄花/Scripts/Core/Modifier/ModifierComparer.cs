@@ -1,4 +1,4 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 public class ModifierComparer<T> : IComparer<T> where T : IModifier
 {

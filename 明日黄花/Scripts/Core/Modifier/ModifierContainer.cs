@@ -1,4 +1,4 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 public class ModifierContainer : IModifierContainer, IDisposable
 {
@@ -63,18 +63,18 @@ public class ModifierContainer : IModifierContainer, IDisposable
         ClearModifiers();
     }
 
-    public IEnumerable<IComponent> GetComponents() => components;
+    public IEnumerable<IModifier> GetComponents() => components;
 
     public bool ContainsModifier(IModifier modifier) => components.Contains(modifier);
 
     // 零分配查询：命中时直接返回内部有序集合（隐式转换为 IEnumerable<T>，不复制、不装箱）；
     // 未命中返回静态空数组。返回的是内部集合的视图，调用方不要反向修改它。
-    public IEnumerable<T> GetComponents<T>() where T : IComponent
+    public IEnumerable<T> GetComponents<T>() where T : IModifier
         => Modifiers.TryGetValue(typeof(T), out var set) && set is IEnumerable<T> typed
             ? typed
             : Array.Empty<T>();
 
-    public bool HasComponent<T>() where T : IComponent => Modifiers.ContainsKey(typeof(T));
+    public bool HasComponent<T>() where T : IModifier => Modifiers.ContainsKey(typeof(T));
 
     public IEnumerable<T> GetModifiers<T>() where T : IModifier
     {

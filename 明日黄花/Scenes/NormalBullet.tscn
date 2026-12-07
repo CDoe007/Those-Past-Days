@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cufh7xjoy6k2m" path="res://Scripts/Player/Bullet/NormalBullet.cs" id="1_ffi1c"]
 [ext_resource type="Script" uid="uid://cnp26o34h0den" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" id="2_xxbf8"]
 [ext_resource type="Script" uid="uid://o7fuqql3uwom" path="res://Scripts/Modifiers/BulletSplitConfig.cs" id="4_split"]
+[ext_resource type="Script" uid="uid://08m2vukok4ok" path="res://Scripts/Player/Bullet/BulletHitbox.cs" id="5_pctrt"]
 [ext_resource type="PackedScene" uid="uid://baq3fhrl50x24" path="res://Scenes/SplitBullet.tscn" id="5_split"]
 
 [sub_resource type="Resource" id="Resource_split"]
@@ -26,13 +27,16 @@ contact_monitor = true
 max_contacts_reported = 5
 script = ExtResource("1_ffi1c")
 modConfigs = SubResource("Resource_ffi1c")
+baseDamage = null
+baseKnockback = null
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1424974380]
 shape = SubResource("CircleShape2D_8b2s5")
 
-[node name="Area2D" type="Area2D" parent="." unique_id=1541832788]
+[node name="BulletHitbox" type="Area2D" parent="." unique_id=1992478897]
 collision_layer = 512
 collision_mask = 256
+script = ExtResource("5_pctrt")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=657720515]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BulletHitbox" unique_id=1025333436]
 shape = SubResource("CircleShape2D_8b2s5")

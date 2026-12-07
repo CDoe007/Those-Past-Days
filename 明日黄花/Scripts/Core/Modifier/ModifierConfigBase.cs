@@ -1,4 +1,4 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 [GlobalClass]
 public abstract partial class ModifierConfigBase : Resource

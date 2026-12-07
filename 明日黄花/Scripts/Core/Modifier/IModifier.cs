@@ -1,6 +1,6 @@
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
-public interface IModifier : IComponent
+public interface IModifier
 {
     int Priority => 0;
 

@@ -6,7 +6,8 @@
 
 - `Scenes/Main.tscn` 是主场景。`Scenes/Player.tscn` 配置玩家状态和发射词条，并引用普通子弹场景 `Scenes/NormalBullet.tscn`。
 - `Scripts/Player/` 包含玩家行为和状态机，普通子弹的宿主脚本位于 `Scripts/Player/Bullet/NormalBullet.cs`。
-- `Scripts/Core/` 存放可复用的状态机、词条容器、属性和组件抽象。`Scripts/Interface/` 定义子弹及其词条的行为接口，`Scripts/Modifiers/` 存放具体词条与配置，`Scripts/Record/` 存放发射数据类型。
+- `Scripts/Core/` 存放可复用的状态机、词条容器、属性和组件抽象。`Scripts/Interface/` 定义子弹及其词条的行为接口，`Scripts/Modifiers/` 存放具体词条与配置，`Scripts/Record/` 存放发射数据与命中/伤害/受伤/击退数据（`HP` 资源也在这里）。
+- `Scripts/Boxes/` 存放命中盒与受击盒（`HitBox`/`HurtBox` 及玩家、敌人子类），`Scripts/Managers/` 存放血量、受伤、击退管理器，`Scripts/Enemies/` 存放敌人基类 `EnemyBase`。
 - `Assets/Player/Movement/` 存放玩家移动动画资源。`addons/godot_ai/` 是 Godot 编辑器和运行时插件。
 
 ## Build, Run, and Test
@@ -32,6 +33,21 @@ Follow the existing C# style: four-space indentation, braces on their own lines,
 
 需要在编辑器中配置词条时，可参考 `BulletLifetime.cs` 和 `BulletLifetimeConfig.cs`。前者通过 `IBulletInit` 实现子弹初始化行为，后者通过 `[Export]` 暴露寿命参数，并在 `ModifierInit()` 中创建词条实例。
 
+命中类词条实现 `IBulletHit`（改写伤害、决定是否继续飞），销毁类词条实现 `IBulletDespawn`（超时、命中、主动销毁都会走到）。
+
+## 战斗管线
+
+命中到受伤的固定顺序（改这里必须同步 `策划案/词条设计.md`）：
+
+1. 发送方：`NormalBullet` 在 Area 命中 `IHitReceiver` 时先按 `HashSet<ulong>` 去重，构造 `DamageInfo`，遍历 `IBulletHit` 改写伤害并决定去留；无命中词条时默认不穿透。
+2. 子弹销毁统一走 `IBullet.Despawn(DespawnReason)`：先派发 `IBulletDespawn`，再 `QueueFree`。`BulletLifetime` / `BulletDespawnOnCollision` / `BulletSplit` 都调它，不要再直接 `QueueFree`。
+3. 受击盒按组件类型分派：`ITakeDamage` 把 `DamageInfoForEnemy/Player` 翻译成 `HurtInfoForEnemy/Player` 交给 `IHealthManager.Hurt`；`IKnockbackManager` 施加击退并写回结果。
+4. 伤害与受伤类型必须成对：对敌用 `*ForEnemy`、对玩家用 `*ForPlayer`，用错类型会被结算方静默丢弃。
+5. 击退与运动速度分离：`EnemyBase.KnockbackVelocity` / `Player.KnockbackVelocity` 在移动前加和、移动后减回。
+6. `HealthManager` 在 `_Ready` 里复制 `HP` 资源，避免同场景多实例共用一份血量；无敌窗口只由 `PlayerHealthManager` 维护一套。
+
+层号（`project.godot` 已命名）：8 PlayerHurt / 9 EnemyHurt / 10 PlayerHit / 11 EnemyHit，对应位值 128 / 256 / 512 / 1024。
+
 ## Communication
 
 使用中文回复。
@@ -41,6 +57,8 @@ Follow the existing C# style: four-space indentation, braces on their own lines,
 There are no repository-defined test or formatting commands. At minimum, build after C# changes and launch the relevant scene in Godot to check runtime behavior. For pull requests, describe the behavior changed, list validation performed, link related issues when applicable, and include screenshots or a short recording for visible scene/UI changes.
 
 改动发射或子弹词条后，在 `Main.tscn` 中用玩家发射子弹，按改动范围检查发射方向、碰撞响应或超时消失。验证寿命时，朝空旷处发射，避免子弹提前碰撞。
+
+改动战斗管线后，除 `dotnet build` 外至少验证三点：子弹命中 `Enemy` 会扣血、闪红、被击退并在约 10 发后死亡；`Enemy` 接触玩家会扣血并进入 1 秒无敌；朝空处射击时子弹仍按寿命消失。
 
 ## Commits
 

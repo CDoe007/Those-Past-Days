@@ -1,5 +1,3 @@
-using Core.ComponentModel.Modifier;
-
 /// <summary>
 /// 子弹命中物体后分裂成多枚子弹。
 /// 分裂子弹按 <see cref="IBullet"/> 匹配并加载对应预制体，发射点取命中位置，沿原飞行方向扇形展开。
@@ -37,8 +35,8 @@ public record BulletSplit(
 		// 物理查询回调期间不能新增物理节点，延迟到本帧末尾再生成分裂子弹。
 		Callable.From(() => Spawn(parent, position, velocity, inheritedContainers)).CallDeferred();
 
-		if (DespawnOnSplit && !sourceNode.IsQueuedForDeletion())
-			sourceNode.QueueFree();
+		if (DespawnOnSplit)
+			bullet.Despawn(DespawnReason.Hit);
 	}
 
 	void Spawn(Node parent, Vector2 position, Vector2 velocity, IModifierContainer[] inheritedContainers)

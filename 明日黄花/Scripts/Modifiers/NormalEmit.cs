@@ -1,5 +1,3 @@
-using Core.ComponentModel.Modifier;
-
 public record NormalEmit(uint Sequence) : IEmit
 {
 	public void OnEmit(IBulletEmitInfo bulletEmitInfo, EmitInfo emitInfo)

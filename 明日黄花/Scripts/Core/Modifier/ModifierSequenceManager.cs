@@ -1,6 +1,6 @@
 using System.Threading;
 
-namespace Core.ComponentModel.Modifier;
+namespace Core.Modifier;
 
 public static class ModifierSequenceManager
 {

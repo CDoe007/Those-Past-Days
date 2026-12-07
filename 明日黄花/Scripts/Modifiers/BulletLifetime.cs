@@ -10,7 +10,7 @@ public record BulletLifetime(uint Sequence, float LifetimeSeconds) : IBulletInit
 	{
 		var token = CancellationTokenSource.Token;
 		if (bullet is Node node)
-			_ = DespawnAfterDelayAsync(node, token);
+			_ = DespawnAfterDelayAsync(node, bullet, token);
 	}
 
 	public CancellationTokenSource CancellationTokenSource = new();
@@ -20,7 +20,7 @@ public record BulletLifetime(uint Sequence, float LifetimeSeconds) : IBulletInit
 		CancellationTokenSource.Cancel();
 	}
 
-	async Task DespawnAfterDelayAsync(Node node, CancellationToken cancellationToken)
+	async Task DespawnAfterDelayAsync(Node node, IBullet bullet, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var tree = node.GetTree();
@@ -32,6 +32,6 @@ public record BulletLifetime(uint Sequence, float LifetimeSeconds) : IBulletInit
 		cancellationToken.ThrowIfCancellationRequested();
 
 		if (GodotObject.IsInstanceValid(node))
-			node.QueueFree();
+			bullet.Despawn(DespawnReason.Lifetime);
 	}
 }
