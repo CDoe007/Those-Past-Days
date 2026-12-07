@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cufh7xjoy6k2m" path="res://Scripts/Player/Bullet/NormalBullet.cs" id="1_split"]
 [ext_resource type="Script" uid="uid://cnp26o34h0den" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" id="2_split"]
+[ext_resource type="Script" uid="uid://08m2vukok4ok" path="res://Scripts/Player/Bullet/BulletHitbox.cs" id="3_hitbox"]
 
 [sub_resource type="Resource" id="Resource_configs"]
 script = ExtResource("2_split")
@@ -9,6 +10,7 @@ configs = Array[Object]([])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_split"]
+radius = 20.0
 
 [node name="SplitBullet" type="RigidBody2D" unique_id=1096398646]
 collision_layer = 2048
@@ -21,9 +23,10 @@ modConfigs = SubResource("Resource_configs")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1096398647]
 shape = SubResource("CircleShape2D_split")
 
-[node name="Area2D" type="Area2D" parent="." unique_id=1096398648]
+[node name="BulletHitbox" type="Area2D" parent="." unique_id=1096398648]
 collision_layer = 512
-collision_mask = 64
+collision_mask = 256
+script = ExtResource("3_hitbox")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1096398649]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BulletHitbox" unique_id=1096398649]
 shape = SubResource("CircleShape2D_split")

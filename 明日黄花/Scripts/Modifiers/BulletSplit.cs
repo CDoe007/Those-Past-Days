@@ -13,7 +13,7 @@ public record BulletSplit(
 	// 同一枚子弹只分裂一次，避免同帧多次碰撞重复生成分裂子弹。
 	bool split;
 
-	public void OnCollisionEntered(IBullet bullet, Node node)
+	public void OnCollisionEntered(IBullet bullet, Node self, Node node)
 	{
 		if (split)
 			return;

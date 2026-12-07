@@ -1,5 +1,5 @@
 /// <summary>
-/// 玩家的受击盒：按组件类型把伤害 / 击退分派给同级的管理器节点。
+/// 玩家的受击盒：把宿主位置暴露给发送方，命中信息由 <see cref="Player"/> 解析并分派。
 /// </summary>
 [GlobalClass]
 public partial class PlayerHurtBox : HurtBox

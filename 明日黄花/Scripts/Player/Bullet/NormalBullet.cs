@@ -1,4 +1,5 @@
 using Core.AttributeSet;
+using Core.ComponentModel;
 
 public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 {
@@ -23,6 +24,9 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	readonly AttributeSet attributes = new();
 	AttributeInfo<Damage>? damageAttribute;
 	AttributeInfo<Knockback>? knockbackAttribute;
+
+	// 同一目标只结算一次：Area2D 与 RigidBody2D 的多条碰撞路径可能同时触发。
+	readonly HashSet<ulong> hitTargets = new();
 
 	#endregion
 
@@ -54,8 +58,13 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		damageAttribute = attributes.AddValue(new Damage(baseDamage));
 		knockbackAttribute = attributes.AddValue(new Knockback(baseKnockback));
 
+		// 命中派发是子弹的固定职责：先于场景配置注入，保证同一次碰撞里
+		// 先结算伤害，再执行分裂等后置响应。
+		if (!ModifierContainer.GetComponents<IBulletCollisionResponse>().Any(modifier => modifier is BulletHit))
+			ModifierContainer.AddModifier<IBulletCollisionResponse>(new BulletHit(ModifierSequenceManager.GetSequence()));
+
 		modConfigs!.AddRangeTo(ModifierContainer);
-		hitbox = GetNode<BulletHitbox>("Area2D");
+		hitbox = GetNode<BulletHitbox>("BulletHitbox");
 
 		BodyEntered += OnCollisionEntered;
 		BodyExited += OnCollisionExited;
@@ -104,9 +113,59 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 			response.OnCollisionExited(this, this, node);
 	}
 
+	/// <summary>
+	/// 把子弹的伤害/击退整理成受击方认识的组件，交给 <see cref="IHitReceiver"/> 解析。
+	/// 命中词条只在这里改写 <see cref="DamageInfo"/> 并回答弹体是否继续飞行。
+	/// </summary>
 	public void OnHitSend(IHitReceiver receiver)
 	{
-		throw new NotImplementedException();
+		if (IsQueuedForDeletion() || receiver is not Node target || !GodotObject.IsInstanceValid(target))
+			return;
+
+		// 同一枚子弹对同一目标只结算一次，穿透时也不重复扣血。
+		if (!hitTargets.Add(target.GetInstanceId()))
+			return;
+
+		var receiverPosition = GetReceiverPosition(receiver, target);
+		var direction = Velocity.IsZeroApprox()
+			? (receiverPosition - GlobalPosition).Normalized()
+			: Velocity.Normalized();
+		if (direction.IsZeroApprox())
+			direction = Vector2.Right;
+
+		var damage = new DamageInfo(
+			damageAttribute?.CurrentValue.Value ?? baseDamage,
+			receiverPosition,
+			direction,
+			this);
+
+		var keepFlying = true;
+		var hasHitModifier = false;
+		foreach (var hit in ((IModifierContainer)this).GetModifiers<IBulletHit>())
+		{
+			hasHitModifier = true;
+			keepFlying &= hit.OnHit(this, target, ref damage);
+		}
+
+		var hitInfo = new ComponentContainer<IHitInfo>();
+		hitInfo.AddComponent(new DamageInfoForEnemy(damage.Amount));
+		hitInfo.AddComponent(new KnockbackInfoForEnemy(damage.Direction * (knockbackAttribute?.CurrentValue.Value ?? baseKnockback)));
+		receiver.OnHitReceive(hitInfo);
+
+		// 没有命中词条时默认不穿透；有词条时由词条返回值决定去留。
+		if (!hasHitModifier || !keepFlying)
+			Despawn(DespawnReason.Hit);
+	}
+
+	static Vector2 GetReceiverPosition(IHitReceiver receiver, Node target)
+	{
+		foreach (var receiverInfo in receiver.GetHitReceiverInfo().GetComponents())
+		{
+			if (receiverInfo is PositionInfo positionInfo)
+				return new Vector2(positionInfo.X, positionInfo.Y);
+		}
+
+		return target is Node2D node2D ? node2D.GlobalPosition : Vector2.Zero;
 	}
 
 	/// <summary>
@@ -121,6 +180,8 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		var despawns = ((IModifierContainer)this).GetModifiers<IBulletDespawn>().ToArray();
 		foreach (var despawn in despawns)
 			despawn.OnDespawn(this, reason);
+
+		hitTargets.Clear();
 		QueueFree();
 	}
 

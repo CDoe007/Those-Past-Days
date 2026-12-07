@@ -27,8 +27,6 @@ contact_monitor = true
 max_contacts_reported = 5
 script = ExtResource("1_ffi1c")
 modConfigs = SubResource("Resource_ffi1c")
-baseDamage = null
-baseKnockback = null
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1424974380]
 shape = SubResource("CircleShape2D_8b2s5")

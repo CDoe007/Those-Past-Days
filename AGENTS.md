@@ -39,9 +39,9 @@ Follow the existing C# style: four-space indentation, braces on their own lines,
 
 命中到受伤的固定顺序（改这里必须同步 `策划案/词条设计.md`）：
 
-1. 发送方：`NormalBullet` 在 Area 命中 `IHitReceiver` 时先按 `HashSet<ulong>` 去重，构造 `DamageInfo`，遍历 `IBulletHit` 改写伤害并决定去留；无命中词条时默认不穿透。
+1. 发送方：`NormalBullet.OnHitSend` 命中 `IHitReceiver` 时先按 `HashSet<ulong>` 去重，构造 `DamageInfo`，遍历 `IBulletHit` 改写伤害并决定去留，再把 `DamageInfoForEnemy` / `KnockbackInfoForEnemy` 装进 `ComponentContainer<IHitInfo>`；`EnemyHitBox` 同理发送 `*ForPlayer`。无命中词条时默认不穿透。
 2. 子弹销毁统一走 `IBullet.Despawn(DespawnReason)`：先派发 `IBulletDespawn`，再 `QueueFree`。`BulletLifetime` / `BulletDespawnOnCollision` / `BulletSplit` 都调它，不要再直接 `QueueFree`。
-3. 受击盒按组件类型分派：`ITakeDamage` 把 `DamageInfoForEnemy/Player` 翻译成 `HurtInfoForEnemy/Player` 交给 `IHealthManager.Hurt`；`IKnockbackManager` 施加击退并写回结果。
+3. 接收方：`Player` / `EnemyBase` 实现 `IHitReceiver`，解析 `ComponentContainer<IHitInfo>`：`ITakeDamage` 把 `DamageInfoForEnemy/Player` 翻译成 `HurtInfoForEnemy/Player` 交给 `HealthManager.Hurt`；`KnockbackManager` 施加击退并写回结果。受击盒只负责把宿主的 receiver 暴露给发送方。
 4. 伤害与受伤类型必须成对：对敌用 `*ForEnemy`、对玩家用 `*ForPlayer`，用错类型会被结算方静默丢弃。
 5. 击退与运动速度分离：`EnemyBase.KnockbackVelocity` / `Player.KnockbackVelocity` 在移动前加和、移动后减回。
 6. `HealthManager` 在 `_Ready` 里复制 `HP` 资源，避免同场景多实例共用一份血量；无敌窗口只由 `PlayerHealthManager` 维护一套。

@@ -5,7 +5,7 @@ public abstract partial class Hitbox : Area2D
     IModifierContainer? container;
     public IHitSender HitSender => hitSender!;
     public IModifierContainer Container => container!;
-    public virtual void Setup(IHitSender _hitSender, IModifierContainer _container)
+    public virtual void Setup(IHitSender _hitSender, IModifierContainer? _container = null)
     {
         hitSender = _hitSender;
         container = _container;

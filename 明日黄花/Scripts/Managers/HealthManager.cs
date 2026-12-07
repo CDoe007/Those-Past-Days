@@ -14,6 +14,18 @@ public abstract partial class HealthManager : Node
     public HP HP => hp!;
 
 
+    public override void _Ready()
+    {
+        if (hp is null)
+        {
+            GD.PushError($"{GetPath()} 缺少 HP 资源，无法结算血量。");
+            return;
+        }
+
+        // 同一场景的多个实例会共享 sub_resource，复制一份保证各自独立。
+        hp = (global::HP)hp.Duplicate();
+    }
+
     public virtual void Setup(Node _owner)
     {
         owner = _owner;

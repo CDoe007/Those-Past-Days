@@ -12,6 +12,6 @@ public partial class EnemyTakeDamageManager : TakeDamageManager
 
         IHurt hurtInfo = new HurtInfoForEnemy(enemyDamageInfo.Amount);
         var hurtResult = HealthManager.Hurt(hurtInfo);
-        return new DamageResult(true, damageInfo, hurtResult);
+        return new DamageResult(hurtResult.IsHurtApplied, damageInfo, hurtResult);
     }
 }

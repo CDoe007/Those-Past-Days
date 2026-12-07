@@ -3,7 +3,7 @@
 /// </summary>
 public record BulletDespawnOnCollision(uint Sequence) : IBulletCollisionResponse
 {
-	public void OnCollisionEntered(IBullet bullet, Node node)
+	public void OnCollisionEntered(IBullet bullet, Node self, Node node)
 	{
 		bullet.Despawn(DespawnReason.Manual);
 	}
