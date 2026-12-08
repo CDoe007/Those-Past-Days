@@ -5,6 +5,12 @@
 [ext_resource type="Script" uid="uid://o7fuqql3uwom" path="res://Scripts/Modifiers/BulletSplitConfig.cs" id="4_split"]
 [ext_resource type="Script" uid="uid://08m2vukok4ok" path="res://Scripts/Player/Bullet/BulletHitbox.cs" id="5_pctrt"]
 [ext_resource type="PackedScene" uid="uid://baq3fhrl50x24" path="res://Scenes/SplitBullet.tscn" id="5_split"]
+[ext_resource type="Script" uid="uid://c5qny4mqck8gm" path="res://Scripts/Modifiers/BulletHitConfig.cs" id="6_hitcfg"]
+
+[sub_resource type="Resource" id="Resource_hitcfg"]
+script = ExtResource("6_hitcfg")
+priority = -100
+metadata/_custom_type_script = "uid://c5qny4mqck8gm"
 
 [sub_resource type="Resource" id="Resource_split"]
 script = ExtResource("4_split")
@@ -14,7 +20,7 @@ metadata/_custom_type_script = "uid://o7fuqql3uwom"
 
 [sub_resource type="Resource" id="Resource_ffi1c"]
 script = ExtResource("2_xxbf8")
-configs = Array[Object]([SubResource("Resource_split")])
+configs = Array[Object]([SubResource("Resource_hitcfg"), SubResource("Resource_split")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_8b2s5"]

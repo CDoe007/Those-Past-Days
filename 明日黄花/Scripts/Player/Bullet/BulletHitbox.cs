@@ -12,7 +12,7 @@ public partial class BulletHitbox : Hitbox
 
     public override void OnCollisionEntered(Node node)
     {
-        if (IsQueuedForDeletion())
+        if (Bullet.IsDespawning)
             return;
         var responses = Container.GetModifiers<IBulletCollisionResponse>();
         foreach (var response in responses)
@@ -21,7 +21,7 @@ public partial class BulletHitbox : Hitbox
 
     public override void OnCollisionExited(Node node)
     {
-        if (IsQueuedForDeletion())
+        if (Bullet.IsDespawning)
             return;
 
         var responses = Container.GetModifiers<IBulletCollisionResponse>();

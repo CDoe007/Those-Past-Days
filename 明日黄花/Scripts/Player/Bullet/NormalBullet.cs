@@ -20,13 +20,11 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 	#region 运行时参数
 
-	// 本发子弹自己的属性维度：命中词条只读这里，不直接依赖宿主字段。
-	readonly AttributeSet attributes = new();
 	AttributeInfo<Damage>? damageAttribute;
 	AttributeInfo<Knockback>? knockbackAttribute;
 
-	// 同一目标只结算一次：Area2D 与 RigidBody2D 的多条碰撞路径可能同时触发。
-	readonly HashSet<ulong> hitTargets = new();
+	// Despawn 只允许执行一次：进入流程前先置位，重复调用直接返回。
+	bool despawning = false;
 
 	#endregion
 
@@ -38,7 +36,9 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 	public ModifierContainerSet ModifierContainerSet { get; init; }
 
-	public AttributeSet Attributes => attributes;
+	public AttributeSet Attributes { get; init; }
+
+	public bool IsDespawning => despawning;
 
 	public Vector2 Velocity
 	{
@@ -52,20 +52,21 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	{
 		ModifierContainer = new();
 		ModifierContainerSet = new(ModifierContainer);
+		Attributes = new();
+		((IModifierContainerNode)Attributes).AddChild(this);
 	}
 
 	public override void _Ready()
 	{
 		// 每个属性维度只能 AddValue 一次；伤害/击退的基础值来自预制体的导出字段。
-		damageAttribute = attributes.AddValue(new Damage(baseDamage));
-		knockbackAttribute = attributes.AddValue(new Knockback(baseKnockback));
-
-		// 命中派发是子弹的固定职责：先于场景配置注入，保证同一次碰撞里
-		// 先结算伤害，再执行分裂等后置响应。
-		if (!ModifierContainer.GetComponents<IBulletCollisionResponse>().Any(modifier => modifier is BulletHit))
-			ModifierContainer.AddModifier<IBulletCollisionResponse>(new BulletHit(ModifierSequenceManager.GetSequence()));
+		damageAttribute = Attributes.AddValue(new Damage(baseDamage));
+		knockbackAttribute = Attributes.AddValue(new Knockback(baseKnockback));
 
 		modConfigs!.AddRangeTo(ModifierContainer);
+
+		if (!ModifierContainer.GetComponents<IBulletCollisionResponse>().Any(modifier => modifier is BulletHit))
+			new BulletHitConfig().AddTo(ModifierContainer);
+
 		hitbox = GetNode<BulletHitbox>("BulletHitbox");
 
 		BodyEntered += OnCollisionEntered;
@@ -80,14 +81,14 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _PhysicsProcess(double delta)
 	{
-		if (IsQueuedForDeletion())
+		if (IsDespawning)
 			return;
 
 		var updates = ((IModifierContainer)this).GetModifiers<IBulletUpdate>();
 		foreach (var update in updates)
 			update.OnUpdate(this, delta);
 
-		if (IsQueuedForDeletion())
+		if (IsDespawning)
 			return;
 
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
@@ -98,7 +99,7 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 	public void OnCollisionEntered(Node node)
 	{
-		if (IsQueuedForDeletion())
+		if (IsDespawning)
 			return;
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
 		foreach (var response in responses)
@@ -107,7 +108,7 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 	public void OnCollisionExited(Node node)
 	{
-		if (IsQueuedForDeletion())
+		if (IsDespawning)
 			return;
 
 		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
@@ -117,15 +118,11 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 	/// <summary>
 	/// 把子弹的伤害/击退整理成受击方认识的组件，交给 <see cref="IHitReceiver"/> 解析。
-	/// 命中词条只在这里改写 <see cref="DamageInfo"/> 并回答弹体是否继续飞行。
+	/// 命中词条只在这里改写 <see cref="DamageInfo"/>；需要停止飞行时由词条自己调用 <see cref="IBullet.Despawn"/>。
 	/// </summary>
 	public void OnHitSend(IHitReceiver receiver)
 	{
-		if (IsQueuedForDeletion() || receiver is not Node target || !GodotObject.IsInstanceValid(target))
-			return;
-
-		// 同一枚子弹对同一目标只结算一次，穿透时也不重复扣血。
-		if (!hitTargets.Add(target.GetInstanceId()))
+		if (IsDespawning || receiver is not Node target || !IsInstanceValid(target))
 			return;
 
 		var receiverPosition = GetReceiverPosition(receiver, target);
@@ -141,12 +138,13 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 			direction,
 			this);
 
-		var keepFlying = true;
 		var hasHitModifier = false;
-		foreach (var hit in ((IModifierContainer)this).GetModifiers<IBulletHit>())
+		// 先快照：命中词条可能在 OnHit 里调用 Despawn，销毁词条可能增删容器内的其它词条。
+		var hits = ((IModifierContainer)this).GetModifiers<IBulletHit>().ToArray();
+		foreach (var hit in hits)
 		{
 			hasHitModifier = true;
-			keepFlying &= hit.OnHit(this, target, ref damage);
+			hit.OnHit(this, target, ref damage);
 		}
 
 		var hitInfo = new ComponentContainer<IHitInfo>();
@@ -154,8 +152,8 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		hitInfo.AddComponent(new KnockbackInfoForEnemy(damage.Direction * (knockbackAttribute?.CurrentValue.Value ?? baseKnockback)));
 		receiver.OnHitReceive(hitInfo);
 
-		// 没有命中词条时默认不穿透；有词条时由词条返回值决定去留。
-		if (!hasHitModifier || !keepFlying)
+		// 没有命中词条时默认不穿透；有词条时由词条在 OnHit 里调用 Despawn 决定去留。
+		if (!hasHitModifier)
 			Despawn(DespawnReason.Hit);
 	}
 
@@ -175,15 +173,17 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	/// </summary>
 	public void Despawn(DespawnReason reason)
 	{
-		if (IsQueuedForDeletion())
+		// 先置位再派发：IBulletDespawn 词条内部再次调用 Despawn 也会被忽略，
+		// 保证销毁词条与 QueueFree 只执行一次。
+		if (IsDespawning)
 			return;
 
-		// 先快照：词条可能在 OnDespawn 里增删容器内的其它词条。
-		var despawns = ((IModifierContainer)this).GetModifiers<IBulletDespawn>().ToArray();
+		despawning = true;
+
+		var despawns = ((IModifierContainer)this).GetModifiers<IBulletDespawn>();
 		foreach (var despawn in despawns)
 			despawn.OnDespawn(this, reason);
 
-		hitTargets.Clear();
 		QueueFree();
 	}
 

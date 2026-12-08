@@ -10,6 +10,12 @@ public interface IBullet : IHitSender, IAttributeHolder
     Vector2 Velocity { get; set; }
 
     /// <summary>
+    /// 是否已进入 <see cref="Despawn"/> 流程。宿主在派发 <see cref="IBulletDespawn"/> 前置位，
+    /// 为 true 时后续 <see cref="Despawn"/> 调用会被忽略，保证销毁流程只执行一次。
+    /// </summary>
+    bool IsDespawning { get; }
+
+    /// <summary>
     /// 统一的销毁入口：宿主先派发 <see cref="IBulletDespawn"/> 词条，再释放节点。
     /// </summary>
     void Despawn(DespawnReason reason);
