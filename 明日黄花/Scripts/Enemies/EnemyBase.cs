@@ -1,8 +1,9 @@
+﻿using Core.AttributeSet;
 using Core.ComponentModel;
 
 /// <summary>
 /// 敌人基类：负责重力、击退外力与死亡，并把初始化、逐帧、死亡时机派发给词条。
-/// 击退速度与运动速度（<see cref="Speed"/>）分离存放，移动前才加和，保证 <see cref="CharacterBody2D.Velocity"/> 始终只表示自身运动。
+/// 击退速度存放在黑板的 <see cref="KnockbackVelocity"/> 上，移动前才与 <see cref="Speed"/> 加和，保证 <see cref="CharacterBody2D.Velocity"/> 始终只表示自身运动。
 /// </summary>
 [GlobalClass]
 public partial class EnemyBase : CharacterBody2D, ICombatant
@@ -30,6 +31,13 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
     #endregion
 
+    #region 其他运行时参数
+
+    // 战斗单位黑板：击退速度由击退词条叠加，移动前读取。
+    readonly AttributeSet attributes = new();
+
+    #endregion
+
     #region 对外输出参数
 
     public EnemyHealthManager HealthManager => healthManager!;
@@ -42,8 +50,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
     public ModifierContainerSet ModifierContainerSet { get; init; }
 
-
-    public Vector2 KnockbackVelocity;
+    public AttributeSet Attributes => attributes;
 
     public Vector2 Speed { get; set; }
 
@@ -70,6 +77,9 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         takeDamage.Setup(HealthManager, this);
         hurtbox.Setup(this);
 
+        // 先建黑板，击退词条才有槽位可写。
+        attributes.AddValue(new KnockbackVelocity(Vector2.Zero));
+
         // 先注入场景词条，再派发初始化钩子，保证 OnInit 能看到同批词条。
         modsConfig?.AddRangeTo(ModifierContainer);
 
@@ -95,12 +105,13 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         MoveAndSlideWithKnockback();
     }
 
-    /// <summary>把击退速度与运动速度加和后移动，再把击退速度分离出来。</summary>
+    /// <summary>把黑板上的击退速度与运动速度加和后移动，再把击退速度分离出来。</summary>
     protected void MoveAndSlideWithKnockback()
     {
-        Velocity = Speed + KnockbackVelocity;
+        var knockback = Attributes.GetValue<KnockbackVelocity>().CurrentValue.Value;
+        Velocity = Speed + knockback;
         ApplyMove();
-        Speed = Velocity - KnockbackVelocity;
+        Speed = Velocity - knockback;
     }
 
     public virtual void ApplyMove()
@@ -115,8 +126,6 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
         return velocity;
     }
-
-    public void ApplyKnockback(Vector2 velocity) => KnockbackVelocity = velocity;
 
     protected internal virtual void Die()
     {

@@ -1,6 +1,6 @@
 /// <summary>
-/// 玩家的击退管理器：逐物理帧采样 <see cref="KnockbackInfoForPlayer"/> 的曲线，
-/// 把当前击退力写进 <see cref="Player.KnockbackVelocity"/>（与 <see cref="Player.Speed"/> 分离）。
+/// 玩家的击退管理器：把曲线击退包成 <see cref="KnockbackImpulse"/>（采样 <see cref="KnockbackInfoForPlayer"/> 的委托），
+/// 在 <see cref="ApplyKnockback"/> 里挂上临时 <see cref="KnockbackAdd"/> 并创建 Task 定时摘除。
 /// </summary>
 [GlobalClass]
 public partial class PlayerKnockbackManager : KnockbackManager
@@ -9,44 +9,26 @@ public partial class PlayerKnockbackManager : KnockbackManager
 
     Player? player;
 
-    public Player Player => player!;
-    KnockbackInfoForPlayer? activeKnockback;
-    double elapsedTime;
-
-    public void Setup(Player _player)
-    {
-        player = _player;
-    }
-
-    public override void _PhysicsProcess(double delta)
-    {
-        if (Player is null || activeKnockback is null)
-            return;
-
-        elapsedTime += Mathf.Max(0.0, delta);
-        if (!activeKnockback.HasKnockback(elapsedTime))
-        {
-            Player.ApplyKnockback(Vector2.Zero);
-            activeKnockback = null;
-            elapsedTime = 0.0;
-            return;
-        }
-
-        Player.ApplyKnockback(Scale(activeKnockback.GetKnockbackForce(elapsedTime)));
-    }
+    public void Setup(Player _player) => player = _player;
 
     public override KnockbackResult ApplyKnockback(ref IKnockback knockInfo)
     {
-        if (Player is null
+        if (player is null
             || knockInfo is not KnockbackInfoForPlayer playerKnockback
             || playerKnockback.HasKnockback is null
             || playerKnockback.GetKnockbackForce is null
             || !playerKnockback.HasKnockback(0.0))
             return new KnockbackResult(false);
 
-        activeKnockback = playerKnockback;
-        elapsedTime = 0.0;
-        Player.ApplyKnockback(Scale(playerKnockback.GetKnockbackForce(0.0)));
+        var impulse = new KnockbackImpulse(
+            t => Scale(playerKnockback.GetKnockbackForce(t)),
+            playerKnockback.HasKnockback,
+            playerKnockback.Duration);
+
+        var attribute = GetKnockbackAttribute(player);
+        var add = AddImpulse(attribute, impulse);
+        _ = RemoveAfterDelayAsync(attribute, add, playerKnockback.Duration);
+
         return new KnockbackResult(true);
     }
 

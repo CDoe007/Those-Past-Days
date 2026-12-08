@@ -59,6 +59,7 @@ public partial class EnemyHitbox : Hitbox, IHitSender
         var duration = Mathf.Max(0.0f, knockbackDuration);
 
         return new KnockbackInfoForPlayer(
+            duration,
             elapsed => !force.IsZeroApprox() && elapsed < duration,
             elapsed =>
             {

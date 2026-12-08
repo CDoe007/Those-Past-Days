@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Core.AttributeSet;
 using Core.ComponentModel;
 
-public partial class Player : CharacterBody2D, ICombatant, IAttributeHolder
+public partial class Player : CharacterBody2D, ICombatant
 {
 	#region Exports
 
@@ -38,7 +38,6 @@ public partial class Player : CharacterBody2D, ICombatant, IAttributeHolder
 	public PlayerKnockbackManager KnockbackManager => playerKnockbackManager!;
 	public Vector2 Speed { get; set; } = Vector2.Zero;
 	public Facings Facing = Facings.Right;
-	public Vector2 KnockbackVelocity;
 	public bool IsDead { get; private set; }
 	public float MoveDirection => Input.GetAxis("RunLeft", "RunRight");
 	public float JumpVelocity => jumpVelocity;
@@ -59,8 +58,9 @@ public partial class Player : CharacterBody2D, ICombatant, IAttributeHolder
 
 	public override void _Ready()
 	{
-		// 先建无敌开关，受伤链与词条读同一个值。
+		// 先建战斗单位黑板：无敌开关与击退速度都由词条读写。
 		attributes.AddValue(new Invincibility(false));
+		attributes.AddValue(new KnockbackVelocity(Vector2.Zero));
 
 		modsConfig!.AddRangeTo(ModifierContainer);
 
@@ -88,12 +88,12 @@ public partial class Player : CharacterBody2D, ICombatant, IAttributeHolder
 		foreach (var update in ((IModifierContainer)this).GetModifiers<ICombatUpdate>())
 			update.OnUpdate(this, delta);
 
-		Velocity = Speed + KnockbackVelocity;
+		// 击退走黑板：移动前加和、移动后减回，Speed 只表示自身运动。
+		var knockback = Attributes.GetValue<KnockbackVelocity>().CurrentValue.Value;
+		Velocity = Speed + knockback;
 		MoveAndSlide();
-		Speed = Velocity - KnockbackVelocity;
+		Speed = Velocity - knockback;
 	}
-
-	public void ApplyKnockback(Vector2 velocity) => KnockbackVelocity = velocity;
 
 	public void Die()
 	{
