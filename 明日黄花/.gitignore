@@ -10,6 +10,9 @@
 /bin/
 /obj/
 
+# ---------- 测试结果（dotnet test 的 TRX/HTML 输出） ----------
+/TestResults/
+
 # ---------- IDE / 编辑器个人配置 ----------
 # JetBrains Rider / IntelliJ
 .idea/
