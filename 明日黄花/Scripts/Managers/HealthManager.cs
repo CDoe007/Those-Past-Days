@@ -49,7 +49,6 @@ public abstract partial class HealthManager : Node
         {
             foreach (var beforeHurt in container.GetModifiers<IBeforeHurt>())
                 beforeHurt.OnBeforeHurt(this, hurtInfo);
-
             IHurt? current = hurtInfo;
             foreach (var calculate in container.GetModifiers<IHurtCalculate>())
             {
@@ -57,10 +56,8 @@ public abstract partial class HealthManager : Node
                 if (current is null)
                     return null;
             }
-
             hurtInfo = current;
         }
-
         return ApplyHurt(hurtInfo);
     }
 

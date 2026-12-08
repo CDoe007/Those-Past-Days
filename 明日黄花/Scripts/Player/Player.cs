@@ -25,9 +25,6 @@ public partial class Player : CharacterBody2D, ICombatant
 
 	#region 其他Ready初始化参数
 
-	// 战斗单位黑板：无敌等一次性状态放这里，词条通过 IAttributeHolder 读写。
-	readonly AttributeSet attributes = new();
-
 	#endregion
 
 	#region 对外输出参数
@@ -36,6 +33,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	public PlayerHealthManager PlayerHealthManager => playerHealthManager!;
 	public PlayerTakeDamageManager TakeDamage => playerTakeDamageManager!;
 	public PlayerKnockbackManager KnockbackManager => playerKnockbackManager!;
+	public PlayerHurtbox Hurtbox => playerHurtbox!;
 	public Vector2 Speed { get; set; } = Vector2.Zero;
 	public Facings Facing = Facings.Right;
 	public bool IsDead { get; private set; }
@@ -44,7 +42,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	public float MoveSpeed => moveSpeed;
 	public ModifierContainer ModifierContainer { get; init; }
 	public ModifierContainerSet ModifierContainerSet { get; init; }
-	public AttributeSet Attributes => attributes;
+	public AttributeSet Attributes { get; init; }
 
 	#endregion
 
@@ -54,13 +52,15 @@ public partial class Player : CharacterBody2D, ICombatant
 	{
 		ModifierContainer = new();
 		ModifierContainerSet = new(ModifierContainer);
+		Attributes = new();
+		((IModifierContainerNode)Attributes).AddChild(this);
 	}
 
 	public override void _Ready()
 	{
 		// 先建战斗单位黑板：无敌开关与击退速度都由词条读写。
-		attributes.AddValue(new Invincibility(false));
-		attributes.AddValue(new KnockbackVelocity(Vector2.Zero));
+		Attributes.AddValue(new Invincibility(false));
+		Attributes.AddValue(new KnockbackVelocity(Vector2.Zero));
 
 		modsConfig!.AddRangeTo(ModifierContainer);
 
@@ -73,9 +73,9 @@ public partial class Player : CharacterBody2D, ICombatant
 
 		StateMachine.Setup(this);
 		PlayerHealthManager.Setup(this, this);
-		playerTakeDamageManager.Setup(PlayerHealthManager, this);
-		playerKnockbackManager.Setup(this);
-		playerHurtbox.Setup(this);
+		TakeDamage.Setup(PlayerHealthManager, this);
+		KnockbackManager.Setup(this);
+		Hurtbox.Setup(this);
 
 		foreach (var init in ((IModifierContainer)this).GetModifiers<ICombatInit>())
 			init.OnInit(this);
@@ -125,7 +125,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	public ComponentContainer<IHitResult> OnHitReceive(ComponentContainer<IHitInfo> hitInfo)
 	{
 		var hitResults = new ComponentContainer<IHitResult>();
-		if (hitInfo is null || IsDead || IsQueuedForDeletion())
+		if (hitInfo is null || IsDead)
 			return hitResults;
 
 		// 先结算伤害：伤害被无敌窗口拒绝时，本次击退也一并忽略。
@@ -135,13 +135,7 @@ public partial class Player : CharacterBody2D, ICombatant
 			if (component is not DamageInfoForPlayer damageInfo)
 				continue;
 
-			if (playerTakeDamageManager is null)
-			{
-				damageApplied = false;
-				continue;
-			}
-
-			var damageResult = playerTakeDamageManager.TakeDamage(damageInfo);
+			var damageResult = TakeDamage.TakeDamage(damageInfo);
 			hitResults.AddComponent(damageResult);
 			damageApplied &= damageResult.IsDamageApplied;
 		}
@@ -151,11 +145,11 @@ public partial class Player : CharacterBody2D, ICombatant
 
 		foreach (var component in hitInfo.GetComponents())
 		{
-			if (component is not KnockbackInfoForPlayer knockbackInfo || playerKnockbackManager is null)
+			if (component is not KnockbackInfoForPlayer knockbackInfo)
 				continue;
 
 			IKnockback knockback = knockbackInfo;
-			hitResults.AddComponent(playerKnockbackManager.ApplyKnockback(ref knockback));
+			hitResults.AddComponent(KnockbackManager.ApplyKnockback(ref knockback));
 		}
 
 		return hitResults;

@@ -10,8 +10,8 @@
 [ext_resource type="Script" uid="uid://baqa0a373xyxl" path="res://Scripts/Player/StateMachine/States/Normal.cs" id="3_yoq75"]
 [ext_resource type="Script" uid="uid://cmt3ra1f65qc2" path="res://Scripts/Modifiers/NormalEmitConfig.cs" id="4_o3h8g"]
 [ext_resource type="Script" uid="uid://cr4gv6g377p0i" path="res://Scripts/Modifiers/BulletLifetimeCompareConfig.cs" id="5_1e7my"]
-[ext_resource type="Script" uid="uid://bg2s0ejraulcs" path="res://Scripts/Modifiers/BulletLifetimeTimerConfig.cs" id="6_life1"]
 [ext_resource type="Script" uid="uid://bx1i0gu70x6kp" path="res://Scripts/Player/StateMachine/States/Run.cs" id="5_nn08x"]
+[ext_resource type="Script" uid="uid://bg2s0ejraulcs" path="res://Scripts/Modifiers/BulletLifetimeTimerConfig.cs" id="6_life1"]
 [ext_resource type="Script" uid="uid://cpny5kjnh5iha" path="res://Scripts/Player/StateMachine/States/Airborne.cs" id="6_nn08x"]
 [ext_resource type="Script" uid="uid://bifiaf6jjineb" path="res://Scripts/Player/StateMachine/States/Fall.cs" id="7_bhhdu"]
 [ext_resource type="Script" uid="uid://cwf5kcda1ttn0" path="res://Scripts/Player/StateMachine/States/Jump.cs" id="8_megsn"]
@@ -23,25 +23,26 @@
 [ext_resource type="Script" uid="uid://c4d0e78auwme1" path="res://Scripts/Player/Managers/PlayerKnockbackManager.cs" id="18_knockback"]
 [ext_resource type="Script" uid="uid://bqkx33ojb5rde" path="res://Scripts/Modifiers/InvincibleConfig.cs" id="19_invincible"]
 [ext_resource type="Script" uid="uid://bfjxfob03com2" path="res://Scripts/Modifiers/InvincibleOnHurtConfig.cs" id="20_invincible_on_hurt"]
+[ext_resource type="Script" uid="uid://352m83l3ikly" path="res://Scripts/Modifiers/HurtFlashConfig.cs" id="21_hurt_flash"]
 
 [sub_resource type="Resource" id="Resource_ksbbd"]
 script = ExtResource("2_ksbbd")
 bulletPrefab = ExtResource("2_o3h8g")
-Speed = 500.0
+speed = 500.0
 metadata/_custom_type_script = "uid://c2xevu33ejcos"
 
 [sub_resource type="Resource" id="Resource_glx4g"]
 script = ExtResource("4_o3h8g")
 metadata/_custom_type_script = "uid://cmt3ra1f65qc2"
 
+[sub_resource type="Resource" id="Resource_life1"]
+script = ExtResource("6_life1")
+metadata/_custom_type_script = "uid://bg2s0ejraulcs"
+
 [sub_resource type="Resource" id="Resource_a8j4v"]
 script = ExtResource("5_1e7my")
 lifetimeSeconds = 1.0
 metadata/_custom_type_script = "uid://cr4gv6g377p0i"
-
-[sub_resource type="Resource" id="Resource_life1"]
-script = ExtResource("6_life1")
-metadata/_custom_type_script = "uid://bg2s0ejraulcs"
 
 [sub_resource type="Resource" id="Resource_invincible"]
 script = ExtResource("19_invincible")
@@ -51,9 +52,14 @@ metadata/_custom_type_script = "uid://bqkx33ojb5rde"
 script = ExtResource("20_invincible_on_hurt")
 metadata/_custom_type_script = "uid://bfjxfob03com2"
 
+[sub_resource type="Resource" id="Resource_hurt_flash"]
+script = ExtResource("21_hurt_flash")
+flashSeconds = 0.04
+restoreSeconds = 0.1
+
 [sub_resource type="Resource" id="Resource_yoq75"]
 script = ExtResource("3_glx4g")
-configs = Array[Object]([SubResource("Resource_ksbbd"), SubResource("Resource_glx4g"), SubResource("Resource_life1"), SubResource("Resource_a8j4v"), SubResource("Resource_invincible"), SubResource("Resource_invincible_on_hurt")])
+configs = Array[Object]([SubResource("Resource_ksbbd"), SubResource("Resource_glx4g"), SubResource("Resource_life1"), SubResource("Resource_a8j4v"), SubResource("Resource_invincible"), SubResource("Resource_invincible_on_hurt"), SubResource("Resource_hurt_flash")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3f5jr"]

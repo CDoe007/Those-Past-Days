@@ -33,9 +33,6 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
     #region 其他运行时参数
 
-    // 战斗单位黑板：击退速度由击退词条叠加，移动前读取。
-    readonly AttributeSet attributes = new();
-
     #endregion
 
     #region 对外输出参数
@@ -50,7 +47,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
     public ModifierContainerSet ModifierContainerSet { get; init; }
 
-    public AttributeSet Attributes => attributes;
+    public AttributeSet Attributes { get; init; }
 
     public Vector2 Speed { get; set; }
 
@@ -60,8 +57,10 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
     public EnemyBase()
     {
+        Attributes = new();
         ModifierContainer = new();
         ModifierContainerSet = new(ModifierContainer);
+        ((IModifierContainerNode)Attributes).AddChild(this);
     }
 
     public override void _Ready()
@@ -78,10 +77,9 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         hurtbox.Setup(this);
 
         // 先建黑板，击退词条才有槽位可写。
-        attributes.AddValue(new KnockbackVelocity(Vector2.Zero));
+        Attributes.AddValue(new KnockbackVelocity(Vector2.Zero));
 
-        // 先注入场景词条，再派发初始化钩子，保证 OnInit 能看到同批词条。
-        modsConfig?.AddRangeTo(ModifierContainer);
+        modsConfig!.AddRangeTo(ModifierContainer);
 
         foreach (var init in ((IModifierContainer)this).GetModifiers<ICombatInit>())
             init.OnInit(this);
@@ -99,7 +97,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         foreach (var update in ((IModifierContainer)this).GetModifiers<ICombatUpdate>())
             update.OnUpdate(this, delta);
 
-        if (IsDead || IsQueuedForDeletion())
+        if (IsDead)
             return;
 
         MoveAndSlideWithKnockback();
