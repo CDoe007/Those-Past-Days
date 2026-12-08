@@ -192,7 +192,7 @@ public partial class StateMachine<TState, TTrigger> : Node where TState : notnul
     public void ToDotGraph()
     {
         string graph = Stateless.Graph.UmlDotGraph.Format(stateMachine.GetInfo());
-        string path = "res://";
+        string path = "res://state.dot";
         using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
         if (file != null)
             file.StoreString(graph);

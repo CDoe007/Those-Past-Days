@@ -6,7 +6,7 @@ public partial class PlayerStateMachine : StateMachine<PlayerState, PlayerTrigge
 
     public Player Player => player!;
 
-    public Player? player;
+    Player? player;
 
     public void Setup(Player player)
     {
