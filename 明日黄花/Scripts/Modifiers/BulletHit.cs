@@ -5,9 +5,9 @@ public record BulletHit(uint Sequence) : IBulletCollisionResponse
         if (self is not BulletHitbox hitbox || node is not Hurtbox hurtbox)
             return;
 
-        if (hurtbox.HitReceiver is not { } receiver || receiver is not Node receiverNode || !GodotObject.IsInstanceValid(receiverNode))
+        if (hurtbox.HitReceiver is not Node receiverNode || !GodotObject.IsInstanceValid(receiverNode))
             return;
 
-        hitbox.HitSender.OnHitSend(receiver);
+        hitbox.HitSender.OnHitSend(hurtbox.HitReceiver);
     }
 }

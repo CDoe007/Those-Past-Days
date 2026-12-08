@@ -1,17 +1,21 @@
 /// <summary>
-/// 把「对玩家的伤害」翻译成「玩家受到的伤害」。
-/// <see cref="PlayerHealthManager"/> 只结算 <see cref="HurtInfoForPlayer"/>。
+/// 把「对玩家的伤害」翻译成受伤数值，并构造 <see cref="HurtInfoForPlayer"/>。
+/// 类型必须成对：只接受 <see cref="DamageInfoForPlayer"/>，对敌人的伤害会被丢弃。
 /// </summary>
 [GlobalClass]
 public partial class PlayerTakeDamageManager : TakeDamageManager
 {
-    public override DamageResult TakeDamage(IDamage damageInfo)
+    protected override bool TryGetHurtAmount(IDamage damageInfo, out double amount)
     {
-        if (damageInfo is not DamageInfoForPlayer playerDamageInfo || HealthManager is null)
-            return new DamageResult(false, damageInfo, null);
+        if (damageInfo is DamageInfoForPlayer playerDamageInfo)
+        {
+            amount = playerDamageInfo.Amount;
+            return true;
+        }
 
-        IHurt hurtInfo = new HurtInfoForPlayer(playerDamageInfo.Amount);
-        var hurtResult = HealthManager.Hurt(hurtInfo);
-        return new DamageResult(hurtResult.IsHurtApplied, damageInfo, hurtResult);
+        amount = 0;
+        return false;
     }
+
+    protected override IHurt CreateHurt(double amount) => new HurtInfoForPlayer(amount);
 }

@@ -5,8 +5,7 @@
 [GlobalClass]
 public partial class EnemyHealthManager : HealthManager
 {
-
-    public override HurtResult Hurt(IHurt hurtInfo)
+    protected override HurtResult ApplyHurt(IHurt hurtInfo)
     {
         if (hurtInfo is not HurtInfoForEnemy enemyHurtInfo)
             return new HurtResult(false, hurtInfo, 0, 0);

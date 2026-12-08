@@ -38,6 +38,8 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 	public ModifierContainerSet ModifierContainerSet { get; init; }
 
+	public AttributeSet Attributes => attributes;
+
 	public Vector2 Velocity
 	{
 		get => LinearVelocity;

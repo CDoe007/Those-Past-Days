@@ -15,7 +15,7 @@ public class AttributeSet : Dictionary<Type, object>, IModifierContainerNode
     }
 
 
-    public AttributeInfo<T> AddValue<T>(T value) where T : notnull
+    public AttributeInfo<T> AddValue<T>(T value)
     {
         var attributeInfo = new AttributeInfo<T>(value);
         ((IModifierContainerNode)attributeInfo).AddChild(this);
@@ -36,4 +36,16 @@ public class AttributeSet : Dictionary<Type, object>, IModifierContainerNode
         info = null;
         return false;
     }
+
+    public AttributeInfo<T> GetOrAddValue<T>(T value)
+        => TryGetValue<T>(out var info) ? info : AddValue(value);
+
+    public AttributeInfo<T> SetValue<T>(T value)
+    {
+        var info = GetOrAddValue(value);
+        info.BaseValue = value;
+        return info;
+    }
+
+    public bool Contains<T>() => ContainsKey(typeof(T));
 }

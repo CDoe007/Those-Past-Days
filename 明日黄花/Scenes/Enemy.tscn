@@ -7,6 +7,8 @@
 [ext_resource type="Script" uid="uid://8rnbj2rwfgjc" path="res://Scripts/Enemy/Managers/EnemyTakeDamageManager.cs" id="5_damage"]
 [ext_resource type="Script" uid="uid://byvrjmp8qa0u1" path="res://Scripts/Enemy/Managers/EnemyKnockbackManager.cs" id="6_knockback"]
 [ext_resource type="Script" uid="uid://b6oojtsrnbk5t" path="res://Scripts/Record/HP.cs" id="7_hp"]
+[ext_resource type="Script" uid="uid://cnp26o34h0den" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" id="8_mods"]
+[ext_resource type="Script" uid="uid://352m83l3ikly" path="res://Scripts/Modifiers/HurtFlashConfig.cs" id="9_flash"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7fd37"]
 radius = 50.0
@@ -16,10 +18,21 @@ height = 200.0
 script = ExtResource("7_hp")
 CurrentHP = 100.0
 
+[sub_resource type="Resource" id="Resource_flash"]
+script = ExtResource("9_flash")
+flashColor = Color(1, 0.45, 0.45, 1)
+flashSeconds = 0.04
+restoreSeconds = 0.1
+
+[sub_resource type="Resource" id="Resource_mods"]
+script = ExtResource("8_mods")
+configs = Array[Object]([SubResource("Resource_flash")])
+
 [node name="Enemy" type="CharacterBody2D" unique_id=2007375145]
 collision_layer = 64
 collision_mask = 8
 script = ExtResource("1_base")
+modsConfig = SubResource("Resource_mods")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=574789494]
 shape = SubResource("CapsuleShape2D_7fd37")

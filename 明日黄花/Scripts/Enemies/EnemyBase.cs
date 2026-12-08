@@ -1,14 +1,21 @@
 using Core.ComponentModel;
 
 /// <summary>
-/// 敌人基类：负责重力、击退外力与死亡。
-/// 击退速度与运动速度分离存放，移动前才加和，保证 <see cref="CharacterBody2D.Velocity"/> 始终只表示自身运动。
+/// 敌人基类：负责重力、击退外力与死亡，并把初始化、逐帧、死亡时机派发给词条。
+/// 击退速度与运动速度（<see cref="Speed"/>）分离存放，移动前才加和，保证 <see cref="CharacterBody2D.Velocity"/> 始终只表示自身运动。
 /// </summary>
 [GlobalClass]
-public partial class EnemyBase : CharacterBody2D, IHitReceiver, IModifierContainerNode
+public partial class EnemyBase : CharacterBody2D, ICombatant
 {
     /// <summary>所有敌人自动加入的分组，供追踪类词条就近索敌。</summary>
     public const string GroupName = "Enemies";
+
+
+    #region Exports
+
+    [Export] ModifierContainerConfig? modsConfig;
+
+    #endregion
 
 
     #region Nodes
@@ -38,6 +45,10 @@ public partial class EnemyBase : CharacterBody2D, IHitReceiver, IModifierContain
 
     public Vector2 KnockbackVelocity;
 
+    public Vector2 Speed { get; set; }
+
+    public bool IsDead { get; private set; }
+
     #endregion
 
     public EnemyBase()
@@ -55,25 +66,41 @@ public partial class EnemyBase : CharacterBody2D, IHitReceiver, IModifierContain
         knockbackManager = GetNode<EnemyKnockbackManager>("EnemyKnockbackManager");
         hurtbox = GetNode<EnemyHurtbox>("Hurtbox");
 
-        HealthManager.Setup(this);
+        HealthManager.Setup(this, this);
         takeDamage.Setup(HealthManager, this);
         hurtbox.Setup(this);
+
+        // 先注入场景词条，再派发初始化钩子，保证 OnInit 能看到同批词条。
+        modsConfig?.AddRangeTo(ModifierContainer);
+
+        foreach (var init in ((IModifierContainer)this).GetModifiers<ICombatInit>())
+            init.OnInit(this);
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        var velocity = Velocity;
-        ApplyGravity(ref velocity, delta);
-        Velocity = velocity;
+        if (IsDead)
+            return;
+
+        // 重力只作用在自身运动速度上，击退速度始终单独存放。
+        Speed = ApplyGravity(Speed, delta);
+
+        // 逐帧词条在最终移动前运行：减速、持续位移等可以直接改写 Speed。
+        foreach (var update in ((IModifierContainer)this).GetModifiers<ICombatUpdate>())
+            update.OnUpdate(this, delta);
+
+        if (IsDead || IsQueuedForDeletion())
+            return;
+
         MoveAndSlideWithKnockback();
     }
 
     /// <summary>把击退速度与运动速度加和后移动，再把击退速度分离出来。</summary>
     protected void MoveAndSlideWithKnockback()
     {
-        Velocity += KnockbackVelocity;
+        Velocity = Speed + KnockbackVelocity;
         ApplyMove();
-        Velocity -= KnockbackVelocity;
+        Speed = Velocity - KnockbackVelocity;
     }
 
     public virtual void ApplyMove()
@@ -81,18 +108,37 @@ public partial class EnemyBase : CharacterBody2D, IHitReceiver, IModifierContain
         MoveAndSlide();
     }
 
-    protected void ApplyGravity(ref Vector2 velocity, double delta)
+    protected Vector2 ApplyGravity(Vector2 velocity, double delta)
     {
         if (!IsOnFloor())
             velocity += GetGravity() * (float)delta;
+
+        return velocity;
     }
 
     public void ApplyKnockback(Vector2 velocity) => KnockbackVelocity = velocity;
 
     protected internal virtual void Die()
     {
+        if (IsDead)
+            return;
+
+        IsDead = true;
+
+        // 先快照：死亡词条可能在 OnDeath 里增删容器内的其它词条。
+        foreach (var death in ((IModifierContainer)this).GetModifiers<ICombatDeath>().ToArray())
+            death.OnDeath(this);
+
         SetPhysicsProcess(false);
         QueueFree();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationPredelete)
+            ModifierContainer.Dispose();
+
+        base._Notification(what);
     }
 
     /// <summary>
@@ -103,7 +149,7 @@ public partial class EnemyBase : CharacterBody2D, IHitReceiver, IModifierContain
     public ComponentContainer<IHitResult> OnHitReceive(ComponentContainer<IHitInfo> hitInfo)
     {
         var hitResults = new ComponentContainer<IHitResult>();
-        if (hitInfo is null || IsQueuedForDeletion())
+        if (hitInfo is null || IsDead || IsQueuedForDeletion())
             return hitResults;
 
         var damageApplied = true;

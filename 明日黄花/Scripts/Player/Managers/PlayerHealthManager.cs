@@ -1,28 +1,15 @@
 /// <summary>
-/// 玩家血量结算：只接受 <see cref="HurtInfoForPlayer"/>，并维护唯一的无敌窗口。
+/// 玩家血量结算：只接受 <see cref="HurtInfoForPlayer"/>。
+/// 无敌窗口不在这里维护，交给 <see cref="IHurtCalculate"/> 词条（<c>Invincible</c>）。
 /// </summary>
 [GlobalClass]
 public partial class PlayerHealthManager : HealthManager
 {
-    [Export] float invincibilitySeconds = 1.0f;
-
     Tween? hitFlashTween;
-    double invincibleTimer;
 
-    public bool IsInvincible => invincibleTimer > 0.0;
-
-    public override void _Process(double delta)
-    {
-        if (invincibleTimer > 0.0)
-            invincibleTimer = Mathf.Max(0.0, invincibleTimer - delta);
-    }
-
-    public override HurtResult Hurt(IHurt hurtInfo)
+    protected override HurtResult ApplyHurt(IHurt hurtInfo)
     {
         if (hurtInfo is not HurtInfoForPlayer playerHurtInfo)
-            return new HurtResult(false, hurtInfo, 0, 0);
-
-        if (IsInvincible)
             return new HurtResult(false, hurtInfo, 0, 0);
 
         var previousHealth = HP.CurrentHP;
@@ -36,13 +23,7 @@ public partial class PlayerHealthManager : HealthManager
             Flash();
 
         if (result.IsFatal)
-        {
             Die();
-            return result;
-        }
-
-        if (result.AppliedHurt > 0)
-            invincibleTimer = Mathf.Max(0.0, invincibilitySeconds);
 
         return result;
     }

@@ -1,6 +1,8 @@
+using System.Diagnostics;
+using Core.AttributeSet;
 using Core.ComponentModel;
 
-public partial class Player : CharacterBody2D, IModifierContainerNode, IHitReceiver
+public partial class Player : CharacterBody2D, ICombatant, IAttributeHolder
 {
 	#region Exports
 
@@ -23,6 +25,9 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 
 	#region 其他Ready初始化参数
 
+	// 战斗单位黑板：无敌等一次性状态放这里，词条通过 IAttributeHolder 读写。
+	readonly AttributeSet attributes = new();
+
 	#endregion
 
 	#region 对外输出参数
@@ -31,7 +36,7 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 	public PlayerHealthManager PlayerHealthManager => playerHealthManager!;
 	public PlayerTakeDamageManager TakeDamage => playerTakeDamageManager!;
 	public PlayerKnockbackManager KnockbackManager => playerKnockbackManager!;
-	public Vector2 Speed = Vector2.Zero;
+	public Vector2 Speed { get; set; } = Vector2.Zero;
 	public Facings Facing = Facings.Right;
 	public Vector2 KnockbackVelocity;
 	public bool IsDead { get; private set; }
@@ -40,6 +45,7 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 	public float MoveSpeed => moveSpeed;
 	public ModifierContainer ModifierContainer { get; init; }
 	public ModifierContainerSet ModifierContainerSet { get; init; }
+	public AttributeSet Attributes => attributes;
 
 	#endregion
 
@@ -53,6 +59,9 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 
 	public override void _Ready()
 	{
+		// 先建无敌开关，受伤链与词条读同一个值。
+		attributes.AddValue(new Invincibility(false));
+
 		modsConfig!.AddRangeTo(ModifierContainer);
 
 
@@ -62,17 +71,23 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 		playerKnockbackManager = GetNode<PlayerKnockbackManager>("PlayerKnockbackManager");
 		playerHurtbox = GetNode<PlayerHurtbox>("Hurtbox");
 
-
 		StateMachine.Setup(this);
-		PlayerHealthManager.Setup(this);
+		PlayerHealthManager.Setup(this, this);
 		playerTakeDamageManager.Setup(PlayerHealthManager, this);
 		playerKnockbackManager.Setup(this);
 		playerHurtbox.Setup(this);
+
+		foreach (var init in ((IModifierContainer)this).GetModifiers<ICombatInit>())
+			init.OnInit(this);
 	}
 
 	public override void _PhysicsProcess(double delta)
 	{
 		StateMachine.Update(delta);
+
+		foreach (var update in ((IModifierContainer)this).GetModifiers<ICombatUpdate>())
+			update.OnUpdate(this, delta);
+
 		Velocity = Speed + KnockbackVelocity;
 		MoveAndSlide();
 		Speed = Velocity - KnockbackVelocity;
@@ -86,6 +101,11 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 			return;
 
 		IsDead = true;
+
+		// 先快照：死亡词条可能在 OnDeath 里增删容器内的其它词条。
+		foreach (var death in ((IModifierContainer)this).GetModifiers<ICombatDeath>().ToArray())
+			death.OnDeath(this);
+
 		SetPhysicsProcess(false);
 		QueueFree();
 	}
@@ -105,7 +125,7 @@ public partial class Player : CharacterBody2D, IModifierContainerNode, IHitRecei
 	public ComponentContainer<IHitResult> OnHitReceive(ComponentContainer<IHitInfo> hitInfo)
 	{
 		var hitResults = new ComponentContainer<IHitResult>();
-		if (hitInfo is null || IsQueuedForDeletion())
+		if (hitInfo is null || IsDead || IsQueuedForDeletion())
 			return hitResults;
 
 		// 先结算伤害：伤害被无敌窗口拒绝时，本次击退也一并忽略。
