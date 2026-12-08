@@ -12,7 +12,6 @@ public partial class EnemyHitbox : Hitbox, IHitSender
     [Export] float knockbackDuration = 0.3f;
 
     Node2D? owner;
-    readonly HashSet<ulong> hitTargets = new();
 
     public override void _Ready()
     {
@@ -28,23 +27,17 @@ public partial class EnemyHitbox : Hitbox, IHitSender
         OnHitSend(receiver);
     }
 
-    public override void OnCollisionExited(Node node)
-    {
-        if (node is Hurtbox hurtbox && hurtbox.HitReceiver is Node receiver && GodotObject.IsInstanceValid(receiver))
-            hitTargets.Remove(receiver.GetInstanceId());
-    }
 
     /// <summary>
     /// 接触攻击只造成玩家侧伤害：与玩家的 <see cref="PlayerTakeDamageManager"/> 成对。
     /// </summary>
     public void OnHitSend(IHitReceiver receiver)
     {
-        if (receiver is not Node target || !GodotObject.IsInstanceValid(target) || !hitTargets.Add(target.GetInstanceId()))
+        if (receiver is not Node target || !IsInstanceValid(target))
             return;
 
         var hitInfo = new ComponentContainer<IHitInfo>();
         hitInfo.AddComponent(new DamageInfoForPlayer(damage));
-        hitInfo.AddComponent(CreateKnockbackInfo(GetReceiverPosition(receiver, target)));
         receiver.OnHitReceive(hitInfo);
     }
 
