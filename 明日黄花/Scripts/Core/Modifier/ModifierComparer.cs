@@ -10,9 +10,9 @@ public class ModifierComparer<T> : IComparer<T> where T : IModifier
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(y);
         if (x.Sequence == 0)
-            throw new ArgumentOutOfRangeException(x.DisplayName);
+            throw new ArgumentOutOfRangeException(nameof(x), x.DisplayName, "Sequence不能为0");
         if (y.Sequence == 0)
-            throw new ArgumentOutOfRangeException(y.DisplayName);
+            throw new ArgumentOutOfRangeException(nameof(y), y.DisplayName, "Sequence不能为0");
 
         if (x.Sequence == y.Sequence)
             return 0;

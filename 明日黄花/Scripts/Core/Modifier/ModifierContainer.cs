@@ -12,6 +12,8 @@ public class ModifierContainer : IModifierContainer, IDisposable
 
     public void AddModifier<T>(T modifier) where T : IModifier
     {
+        if (modifier.Sequence == 0)
+            throw new ArgumentOutOfRangeException(nameof(modifier), modifier.DisplayName, "Sequence不能为0");
         if (!components.Add(modifier))
             return;
 
