@@ -18,7 +18,7 @@ public sealed class AttributeInfo<T> : IModifierContainerNode
 
     public T Calculate(in T value)
     {
-        var calculates = ModifierContainerSet.GetModifiers<IModifierCalculate<T>>();
+        var calculates = ((IModifierContainerNode)this).GetModifiers<IModifierCalculate<T>>();
         var result = value;
         foreach (var calculate in calculates)
             result = calculate.OnCalculate(result);

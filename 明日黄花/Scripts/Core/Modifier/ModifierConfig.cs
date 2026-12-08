@@ -2,8 +2,6 @@ namespace Core.Modifier;
 
 public abstract partial class ModifierConfig<T> : ModifierConfigBase where T : class, IModifier
 {
-	public override Type ModifierType => typeof(T);
-
 	protected abstract T CreateModifier();
 
 	public override void AddTo(ModifierContainer container)
