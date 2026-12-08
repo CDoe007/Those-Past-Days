@@ -19,12 +19,27 @@ public abstract partial class TakeDamageManager : Node, ITakeDamage
     }
 
     /// <summary>
-    /// 受伤统一入口：先校验伤害与受伤类型是否成对，再构造 <see cref="IHurt"/> 交给
-    /// <see cref="HealthManager.Hurt"/>（内部派发 <see cref="IBeforeHurt"/>、跑 <see cref="IHurtCalculate"/> 管道并结算），
-    /// 最后派发 <see cref="IAfterHurt"/>。管道返回 null 表示取消：不扣血、不派发受伤后、不结算击退。
+    /// 受伤统一入口：先跑伤害计算管道（<see cref="IDamageCalculate"/>），再校验伤害与受伤类型是否成对，
+    /// 构造 <see cref="IHurt"/> 交给 <see cref="HealthManager.Hurt"/>（内部派发 <see cref="IBeforeHurt"/>、
+    /// 跑 <see cref="IHurtCalculate"/> 管道并结算），最后派发 <see cref="IAfterHurt"/>。
+    /// 任一管道返回 null 表示取消：不扣血、不派发受伤后、不结算击退。
     /// </summary>
     public DamageResult TakeDamage(IDamage damageInfo)
     {
+        // 伤害管道（仿照 IHurtCalculate）：先于类型翻译与受伤链。
+        if (container is not null)
+        {
+            IDamage? current = damageInfo;
+            foreach (var calculate in container.GetModifiers<IDamageCalculate>())
+            {
+                current = calculate.CalculateDamage(HealthManager, current);
+                if (current is null)
+                    return new DamageResult(false, damageInfo, null);
+            }
+
+            damageInfo = current;
+        }
+
         if (!TryGetHurtAmount(damageInfo, out var amount))
             return new DamageResult(false, damageInfo, null);
 
