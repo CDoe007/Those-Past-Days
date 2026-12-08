@@ -4,11 +4,19 @@
 
 用 Godot 4.7.2 .NET 版打开仓库中的 `明日黄花/project.godot`。以下路径均相对于 `明日黄花/`。
 
-- `Scenes/Main.tscn` 是主场景。`Scenes/Player.tscn` 配置玩家状态和发射词条，并引用普通子弹场景 `Scenes/NormalBullet.tscn`。
-- `Scripts/Player/` 包含玩家行为和状态机，普通子弹的宿主脚本位于 `Scripts/Player/Bullet/NormalBullet.cs`。
-- `Scripts/Core/` 存放可复用的状态机、词条容器、属性和组件抽象。`Scripts/Interface/` 定义子弹、战斗单位及其词条的行为接口，`Scripts/Modifiers/` 存放具体词条与配置，`Scripts/Record/` 存放发射数据与命中/伤害/受伤/击退数据（`HP` 资源也在这里）。
-- `Scripts/Boxes/` 存放命中盒与受击盒：`Hitbox` 是抽象基类，`Hurtbox` 是受击盒基类，具体节点为 `BulletHitbox`、`EnemyHitbox`、`PlayerHurtbox`、`EnemyHurtbox`。`Scripts/Managers/` 存放血量、受伤、击退管理器（抽象基类 + 玩家/敌人具体实现），`Scripts/Enemies/` 存放实现 `ICombatant` 的敌人基类 `EnemyBase`（`[Export] modsConfig` 挂敌人词条）。
-- `Assets/Player/Movement/` 存放玩家移动动画资源。`addons/godot_ai/` 是 Godot 编辑器和运行时插件。
+- `Scenes/Main.tscn` 是主场景（`project.godot` 用 `uid://b4617hiicsxqj` 引用）：地面 `StaticBody2D`（World 层，含 `PlatformSurface` 与 `CollisionShape2D`）、`Player`、`Enemy`、`Camera2D`。`Scenes/Player.tscn` 配置玩家状态机、玩家侧管理器与玩家词条；`Scenes/Enemy.tscn` 配置 `EnemyBase`、三个敌人管理器、受击盒与接触攻击盒。
+- 输入动作在 `project.godot` 的 `[input]` 里：`RunLeft`(A) / `RunRight`(D) / `Jump`(Space) / `Attack`(鼠标左键)。`Player.MoveDirection` 读前两个，状态机读 `Jump` / `Attack`。
+- 子弹有两个预制体，都挂 `Scripts/Player/Bullet/NormalBullet.cs`：`Scenes/NormalBullet.tscn`（基础弹，容器里挂 `BulletHitConfig` 与 `BulletSplitConfig`）与 `Scenes/SplitBullet.tscn`（分裂弹，只挂 `BulletHitConfig`）。
+- `Scripts/Player/` 放玩家本体（`Player.cs`、`Facings.cs`）、状态机（`StateMachine/`、`StateMachine/States/`）、子弹（`Bullet/`）与玩家侧管理器（`Managers/`）。
+- `Scripts/Enemies/EnemyBase.cs` 是敌人基类（`[GlobalClass]`，`[Export] modsConfig`，`_Ready` 里自动加入 `Enemies` 组）；`Scripts/Enemy/Managers/` 是敌人侧管理器实现。注意目录名：`Enemies` 只放基类，`Enemy` 放具体管理器，不要混用。
+- `Scripts/Managers/` 是三个管理器的抽象基类：`HealthManager`（受伤收口 + 血量）、`TakeDamageManager`（伤害 → 受伤模板方法）、`KnockbackManager`（击退冲量）；具体实现按阵营放在 `Scripts/Player/Managers/` 与 `Scripts/Enemy/Managers/`。
+- `Scripts/Core/` 放与玩法无关的设施：`Modifier/`（词条容器、容器集、规则、比较器、序列号、配置基类）、`AttributeSet/`（`AttributeSet`、`AttributeInfo<T>`、`IModifierCalculate<T>`）、`ComponentModel/`（`ComponentContainer`）、`StateMachine/`（包装 `Stateless` 的状态机）、`ExtensionCanceledException/`（`StateFireCanceledException`）。
+- `Scripts/Interface/` 放跨模块接口（子弹、战斗单位、命中收发、伤害 / 受伤 / 击退、属性宿主），钩子接口集中在 `Scripts/Interface/Modifiers/`。
+- `Scripts/Modifiers/` 放具体词条与其 `*Config`；`Scripts/Record/` 放载荷与结果（`DamageInfo*`、`HurtInfo*`、`KnockbackInfo*`、`DamageResult` / `HurtResult` / `KnockbackResult`、`DespawnReason`）、属性维度结构（`Damage`、`Knockback`、`BulletElapsedTime`、`Invincibility`、`KnockbackVelocity`）以及 `HP` 资源。
+- `Scripts/Boxes/` 放命中盒与受击盒：`Hitbox` / `Hurtbox` 是抽象基类（分别持有 `IHitSender` / `IHitReceiver`），具体节点为 `BulletHitbox`、`EnemyHitbox`、`PlayerHurtbox`、`EnemyHurtbox`。
+- `Assets/Player/Movement/` 放玩家移动动画资源（`Animations/`、`Frames/{Idle,Run,Jump,Fall}/`）。
+- `tests/` 放 gdUnit4 的 C# 测试：`[TestSuite]` 类 + `[TestCase]` 方法，会被编译进游戏程序集（只用于测试，不参与玩法）；运行方式见下。
+- `addons/godot_ai/`（MCP / AI 编辑器插件，`project.godot` 另注册了运行期 autoload `_mcp_game_helper`）与 `addons/gdUnit4/`（测试框架）都是启用状态；`reports/` 是 gdUnit4 输出目录，已忽略。
 
 ## Build, Run, and Test
 
@@ -17,48 +25,122 @@
 ```powershell
 Set-Location .\明日黄花
 dotnet build .\明日黄花.csproj  # Compile the Godot C# project
+dotnet test .\明日黄花.csproj --settings .\.runsettings  # Run gdUnit4 tests via VSTest
 godot --path .                  # Open/run the project in Godot
 godot --headless --path . --editor --quit  # Import/check project in headless editor mode
 ```
 
-Use a Godot 4.7.2 .NET-enabled installation and the .NET SDK required by the project (`net11.0`). No automated test suite is configured; verify gameplay changes in the editor, especially player movement, jumping, and state transitions.
+项目用 `Godot.NET.Sdk/4.7.2` + `net11.0`；`Stateless` 5.21.0 驱动玩家状态机；`gdUnit4.api` / `gdUnit4.test.adapter` / `gdUnit4.analyzers` + `Microsoft.NET.Test.Sdk` 提供 C# 测试支持。`godot` 不一定在 PATH 里：必须用 4.7.2 .NET 版（本机 Godot 目录下还有 4.4 / 4.5.1 / 4.6.1 等旧版，不要混用），`.runsettings`（本地文件、被忽略）里 `GODOT_BIN` 记录了具体路径。
+
+测试用例在 `tests/` 下：`[TestSuite]` 类 + `[TestCase]` 方法（`using GdUnit4; using static GdUnit4.Assertions;`），会被编进游戏程序集，所以改完先 `dotnet build`。两个入口等价：
+
+```powershell
+# 方式一：VSTest 适配器（IDE 同款；结果在 TestResults/）
+dotnet test .\明日黄花.csproj --settings .\.runsettings
+
+# 方式二：Godot 内置运行器（不经过 testhost；报告在 reports/report_N/）
+godot --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode
+```
+
+`TestResults/` 与 `reports/` 都是生成物。纯逻辑用例可直接 headless；用到节点 / 场景的用例加 `[RequireGodotRuntime]`。内置运行器退出码 `0` 通过、`100` 用例失败。
 
 外部 `dotnet build` 会重写 `.godot/mono/temp/bin`。如果 Godot 编辑器正开着，它可能无法卸载旧程序集，控制台会出现 `NET: Failed to unload assemblies` 或 `Giving up on assembly reloading`；此时 C# 脚本和全局类可能停留在旧版本。保存场景后**完全关闭并重新打开编辑器**，不要只使用 Reload Project。Godot 侧对应问题见 [issue #78513](https://github.com/godotengine/godot/issues/78513)。
 
 ## Coding Style and Naming
 
-Follow the existing C# style: four-space indentation, braces on their own lines, `PascalCase` for types and public members, and `camelCase` for locals and private fields. Keep related player states in `Scripts/Player/StateMachine/States/`; put engine-independent reusable behavior under the matching `Scripts/Core/` area. Use descriptive file names matching their main type. Preserve Godot `.uid` sidecar files when moving or renaming scripts, and update scene references when changing node or resource paths. Match the surrounding language in comments; existing comments include Chinese.
+Follow the existing C# style: braces on their own lines, `PascalCase` for types and public members, `camelCase` for locals and private fields. 缩进跟随文件现有风格（多数文件是 4 个空格，子弹侧若干新文件是 Tab），不要整文件重排缩进。Keep related player states in `Scripts/Player/StateMachine/States/`; put engine-independent reusable behavior under the matching `Scripts/Core/` area. Use descriptive file names matching their main type. Preserve Godot `.uid` sidecar files when moving or renaming scripts, and update scene references when changing node or resource paths. Match the surrounding language in comments; existing comments include Chinese.
 
 ### Godot C# 脚本类
 
 - `[GlobalClass]` 的 C# 类名必须与文件名**完全一致（含大小写）**。例如文件名是 `Hitbox.cs`，类名就必须是 `class Hitbox`；`Hitbox.cs` 里写 `class HitBox`（或反过来）会让 Godot 的 `ScriptManagerBridge` 注册同一个类型两次，报 `An item with the same key has already been added. Key: Hitbox`，并导致全局类缺失、创建节点列表搜不到。
-- 抽象类不会出现在“创建 Node”列表里，这是正常的。需要可实例化的命中盒时使用具体子类 `BulletHitbox` 或 `EnemyHitbox`，或新增一个非抽象、带 `[GlobalClass]` 的子类。
-- `addons/rider-plugin/bin/windows` 下可能出现 `~rider-...TMP` 之类的隐藏临时文件，通常是编辑器加载 GDExtension/热重载留下的。先关闭编辑器再清理，不要提交这些文件。
+- 抽象类不会出现在"创建 Node"列表里，这是正常的。需要可实例化的命中盒时使用具体子类 `BulletHitbox` 或 `EnemyHitbox`，或新增一个非抽象、带 `[GlobalClass]` 的子类。
 - 修改 `[GlobalClass]` 类名或增删此类脚本后，除了 `dotnet build`，还要重启编辑器让全局类缓存重新生成；只刷新文件系统不够。
+- 不要提交 `.godot/`、`.mono/`、`reports/`、`*.DotSettings.user`、`TestResults` 等生成物。
 
 ## Modifiers (词条)
 
 词条实现应尽量与宿主解耦，尽可能在不同地方都能运行：例如同一套词条逻辑既能挂在 `Player` 上，也能挂在 `NormalBullet` 上。不要在词条内部假定宿主的具体类型或节点结构，优先通过 `IModifier`、`IModifierContainerNode`、`ICombatant`、`IBullet` 等通用接口获取所需信息，把宿主专属的行为留给宿主自己实现。
 
-需要在编辑器中配置词条时，可参考 `BulletLifetimeTimerConfig.cs` 与 `BulletLifetimeCompareConfig.cs`，或敌人侧示例 `HurtFlash.cs` / `HurtFlashConfig.cs`：词条参数用 `[Export]` 暴露，在 `CreateModifier()` 里创建词条实例并传入 `ModifierSequenceManager.GetSequence()`。
+### 容器与属性（硬约束）
 
-命中类词条实现 `IBulletHit`（改写伤害、决定是否继续飞），销毁类词条实现 `IBulletDespawn`（超时、命中、主动销毁都会走到）。
+- **精确类型分桶**：`ModifierContainer` 用 `Dictionary<Type, object>` 按 `typeof(T)` 分桶，`GetComponents<T>()` 不做子类型匹配。`ModifierConfig<T>` 的 `T` 决定词条进哪个桶；宿主用 `GetModifiers<IBulletHit>()` 查，就必须以 `IBulletHit` 为 `T` 注册。
+- **一个词条实例只进一个桶**：`AddModifier<T>` 先往全局 `SortedSet<IModifier>` 里加，加不进就返回；同一个实例即使实现两个接口，也只会在 config 的 `T` 桶里被查到。
+- **`Sequence` 非零且唯一**：一律用 `ModifierSequenceManager.GetSequence()`；`ModifierComparer` 先比 `Priority`（小者先）、再比 `Sequence`，`Sequence == 0` 会在加入 / 比较时抛 `ArgumentOutOfRangeException`。
+- **跨接口顺序不可调**：同一接口内靠 `Priority` 定序，不同接口之间的先后就是宿主的派发顺序（见下面的战斗管线）。
+- **遍历与修改**：遍历中可能增删同桶词条时先 `ToArray()` 快照；`GetComponents<T>()` 返回内部集合视图，不要反向修改。
+- **容器集**：`ModifierContainerSet` 把多个容器合成一个视图并按 `Sequence` 去重；`IModifierContainerNode.AddChild(other)` 让宿主看见别的容器——子弹靠它继承玩家容器，`AttributeSet` 靠它看见宿主的词条。`IModifierRule<T>` 能在 `GetModifiers<T>` 时过滤 / 重排结果。
+- **属性黑板**：`AttributeSet` 是按类型索引的 `Dictionary<Type, object>`，每个维度一个 `AttributeInfo<T>`；`AddValue<T>` 同类型只能调一次，可能缺失时用 `GetOrAddValue<T>(value)` / `SetValue<T>(value)`。修饰词条实现 `IModifierCalculate<T>`，用 `AttributeInfo<T>.AddModifierCalculate` 挂载，`CurrentValue` 才带修饰；计数 / 进度这类只读值读 `BaseValue`。
+- 属性链是级联的：`AttributeInfo<T>` → `AttributeSet` → 宿主（`Player` / `EnemyBase` / `NormalBullet` 都在构造函数里 `((IModifierContainerNode)Attributes).AddChild(this)`），所以挂在宿主容器上的 `IModifierCalculate<T>` 也会作用于全部属性。
 
-战斗单位（敌人 / 玩家）的词条钩子：`ICombatInit`（初始化）、`ICombatUpdate`（逐物理帧）、`IDamageCalculate`（伤害计算管道，返回新 `IDamage`，返回 `null` 取消）、`IBeforeHurt`（受伤前通知，void）、`IHurtCalculate`（受伤计算管道，返回新 `IHurt`，返回 `null` 取消）、`IAfterHurt`（受伤后）、`ICombatDeath`（死亡）。`ICombatant` 是初始化 / 逐帧 / 死亡钩子的宿主抽象（`Speed` / `IsDead`，不暴露节点本身），`EnemyBase` 与 `Player` 都实现它；伤害 / 受伤链上的钩子只依赖 `HealthManager`，不要求宿主实现 `ICombatant`。无敌由 `Invincible`（`IHurtCalculate`，读 `Player.Attributes` 的 `Invincibility`）+ `InvincibleOnHurt`（`IAfterHurt`，用 `Task` 定时挂 / 摘恒真的 `InvincibleBuff`）实现，不再写死在 `PlayerHealthManager`。
+### 配置与注册
+
+在编辑器里配置词条用 `[GlobalClass]` 的 `ModifierConfig<T> : ModifierConfigBase`：参数放 `[Export]`，在 `CreateModifier()` 里 new 出词条并传 `ModifierSequenceManager.GetSequence()`。可参考 `BulletLifetimeTimerConfig.cs` / `BulletLifetimeCompareConfig.cs`、`NormalEmitConfig.cs`、`HurtFlashConfig.cs`。
+
+`ModifierContainerConfig` 是 `[GlobalClass]` 的 `Resource`，`configs` 是 `ModifierConfigBase[]`；宿主导出它（玩家叫 `modsConfig`，子弹叫 `modConfigs`），`_Ready` 里 `AddRangeTo(ModifierContainer)`。当前做法是场景内联 `SubResource`（仓库里没有 `Assets/Modifiers/`）；需要被多个弹种 / 场景共享时再抽 `.tres`。
+
+词条的 `DisplayName` / `Description` 要显式覆盖，默认会显示类名 / 空串。
+
+### 子弹侧钩子
+
+| 接口 | 派发时机 | 用途 |
+| --- | --- | --- |
+| `IBulletInit.OnInit` | `NormalBullet._Ready` 末尾（场景词条注入之后） | 出生时的一次性配置 |
+| `IBulletUpdate.OnUpdate` | `NormalBullet._PhysicsProcess`（`IsDespawning` 早退之后） | 每物理帧；`BulletLifetimeTimer`（`Priority = -1`，累加 `BulletElapsedTime`）先于 `BulletLifetimeCompare`（默认 `Priority`，到点 `Despawn(Lifetime)`） |
+| `IBulletCollisionResponse` | 子弹 `BodyEntered` / `BodyExited` + `BulletHitbox` 的 `BodyEntered` / `AreaEntered`（退出走对应的 `*Exited`）；`_PhysicsProcess` 里对 `GetCollidingBodies()` 派发 `OnCollisionUpdate` | 管"弹体怎么动"：`BulletHit` 派发命中，`BulletSplit` 分裂，`BulletDespawnOnCollision` 撞墙消失 |
+| `IBulletHit.OnHit` | `NormalBullet.OnHitSend` 里、伤害落地前，按 `Priority → Sequence` 快照后遍历（不短路） | 管"打成什么结果"：用 `ref DamageInfo` 改写伤害；需要弹体消失时自己调 `IBullet.Despawn` |
+| `IBulletDespawn.OnDespawn` | `IBullet.Despawn(reason)` 里、`QueueFree` 前 | 超时 / 命中 / 主动销毁都会走到；`reason` 区分 `Lifetime` / `Hit` / `OutOfScreen` / `Manual` |
+| `IBulletEmitInfo` + `IEmit` | 发射时（见下） | `IBulletEmitInfo` 给预制体与速度，`IEmit` 负责实例化与摆放 |
+
+`NormalBullet._Ready` 在 `modConfigs` 注入后检查容器里有没有 `BulletHit`，没有就补一份 `BulletHitConfig`；`BulletHit.Priority` 在代码里写死为 -100，保证先结算伤害再分裂 / 销毁，**不要在场景里配 `priority`**（`BulletHitConfig` 没有这个导出字段，改了不生效）。没有 `IBulletHit` 时命中默认不穿透（`OnHitSend` 末尾 `Despawn(Hit)`）。
+
+### 发射链（`IEmit`）
+
+`Attack.Enter` 取出玩家的 `IEmit` 与 `IBulletEmitInfo`，对每个组合调用 `OnEmit(bulletEmitInfo, new PlayerEmitInfo(GetTree().CurrentScene, Player))`。`NormalEmit` 实例化 `IBulletEmitInfo.BulletPrefab`，用 `(int)Player.Facing * Vector2.Right * Speed` 设 `RigidBody2D.LinearVelocity`、把位置对齐玩家，再对子弹 `IModifierContainerNode.AddChild(Player)` 继承玩家容器，最后挂到 `EmitInfo.Parent`（当前是 `GetTree().CurrentScene`）。
+
+由此约定：发射侧配置（预制体、速度、寿命计时 / 比较）挂**玩家**的 `modsConfig`，命中侧配置（命中派发、分裂）挂**子弹**的 `modConfigs`，子弹会同时看到两边。反过来说，`IBulletCollisionResponse` / `IBulletHit` 这类"命中时做什么"的词条不要挂玩家容器——玩家容器会被所有子弹和分裂弹共享。
+
+### 战斗单位钩子
+
+`ICombatant`（`Speed` / `IsDead`，不暴露节点本身）是 `EnemyBase` / `Player` 的宿主抽象，同时继承 `IHitReceiver`、`IModifierContainerNode`、`IAttributeHolder`。
+
+| 钩子 | 派发点 | 说明 |
+| --- | --- | --- |
+| `ICombatInit` | `EnemyBase._Ready` / `Player._Ready` 末尾 | 场景词条注入之后 |
+| `ICombatUpdate` | `EnemyBase._PhysicsProcess`（重力之后）/ `Player._PhysicsProcess`（状态机之后） | 最终移动之前，可改 `Speed`；`Velocity` 由宿主用 `Speed + 击退` 重算 |
+| `IDamageCalculate` | `TakeDamageManager.TakeDamage`，类型翻译之前 | 管道：返回新 `IDamage`，`null` 取消 |
+| `IBeforeHurt` | `HealthManager.Hurt`，结算之前 | 只通知，不能改载荷、不能取消 |
+| `IHurtCalculate` | `HealthManager.Hurt`，通知之后 | 管道：返回新 `IHurt`，`null` 取消 |
+| `ICombatDeath` | `EnemyBase.Die` / `Player.Die`，`QueueFree` 前 | 快照后派发 |
+| `IAfterHurt` | `TakeDamageManager.TakeDamage`，`HealthManager.Hurt` 之后 | 读 `HurtResult`；受伤被取消时不派发 |
+
+伤害 / 受伤链上的钩子只依赖 `HealthManager`（用 `HealthOwner` 拿宿主节点），不要求宿主实现 `ICombatant`；需要视觉 / 位置就自己把 `HealthOwner` 转成 `CanvasItem` / `Node2D`（`HurtFlash` 是范例）。无敌由 `Invincible`（`IHurtCalculate`，读 `Attributes` 的 `Invincibility`）+ `InvincibleOnHurt`（`IAfterHurt`，用 `Task` 定时挂 / 摘恒真的 `InvincibleBuff`）实现，`PlayerHealthManager` 不持有计时器。
+
+## 玩家状态机（`Stateless`）
+
+- `PlayerStateMachine : StateMachine<PlayerState, PlayerTrigger>` 在 `Player._Ready` 里 `Setup`：默认状态 `Idle`，递归把 `StateMachine` 下的状态节点收进 `Factory`，按场景嵌套 `SetSubstateOf`，再由 `SetPermits` 配置初始转移与转移表。层级为 `Normal → Ground → Idle/Run`、`Normal → Airborne → Fall/Jump`，`Attack` 与 `Normal` 平级。
+- 状态类实现 `IState<PlayerState, PlayerTrigger>`（基类 `PlayerStateBase`），用 C# 继承复用逻辑（`Run : Ground : Normal`、`Jump / Fall : Airborne : Normal`），`base.Update(delta)` 先跑父状态；不需要逻辑的叶子可以直接用 `PlayerEmptyState`（编辑器里选 `state`）。
+- `UpdateMode` 默认 `Manual`，由 `Player._PhysicsProcess` 调 `StateMachine.Update`；若改成 `Idle` / `Physics`，必须停掉手动调用，否则每帧更新两次。
+- 触发转移用 `TryFire(trigger)`；本帧不想继续跑旧状态逻辑时用 `TryFireAndThrowIfCanFire`，它抛 `StateFireCanceledException`，由 `StateMachine.Update` 捕获。
+- 新增状态：在 `States/` 加 `[GlobalClass]` 类 → 在 `PlayerState` / `PlayerTrigger` 加枚举值 → 在 `Player.tscn` 的 `StateMachine` 下挂节点（嵌套关系即 superstate）→ 在 `PlayerStateMachine.SetPermits` 补转移。
 
 ## 战斗管线
 
 命中到受伤的固定顺序（改这里必须同步 `策划案/词条设计.md`）：
 
-1. 发送方：`NormalBullet.OnHitSend` 命中 `IHitReceiver` 时先按 `HashSet<ulong>` 去重，构造 `DamageInfo`，遍历 `IBulletHit` 改写伤害并决定去留，再把 `DamageInfoForEnemy` / `KnockbackInfoForEnemy` 装进 `ComponentContainer<IHitInfo>`；`EnemyHitbox` 同理发送 `*ForPlayer`。无命中词条时默认不穿透。
-2. 子弹销毁统一走 `IBullet.Despawn(DespawnReason)`：先派发 `IBulletDespawn`，再 `QueueFree`。`BulletLifetimeCompare` / `BulletDespawnOnCollision` / `BulletSplit` 都调它，不要再直接 `QueueFree`。
-3. 接收方：`Player` / `EnemyBase` 实现 `IHitReceiver`，解析 `ComponentContainer<IHitInfo>`：`ITakeDamage.TakeDamage` 是受伤入口（模板方法：`IDamageCalculate` 伤害管道 → 类型翻译 → `IBeforeHurt` 通知 → `IHurtCalculate` 管道 → `CreateHurt` 构造载荷 → `HealthManager.Hurt` 结算 → `IAfterHurt`），把 `DamageInfoForEnemy/Player` 翻译成受伤数值，用 `CreateHurt` 构造 `HurtInfoForEnemy/Player` 后交给 `HealthManager.Hurt`；`KnockbackManager` 把击退包成 `KnockbackImpulse`，临时挂 `KnockbackAdd` 到黑板并用 `Task` 定时摘除，写回 `KnockbackResult`。受击盒只负责把宿主的 receiver 暴露给发送方。
-4. 伤害与受伤类型必须成对：对敌用 `*ForEnemy`、对玩家用 `*ForPlayer`，用错类型会被结算方静默丢弃。
-5. 击退与运动速度分离：击退速度存在黑板 `KnockbackVelocity`（BaseValue 0，`KnockbackAdd` 临时叠加、`KnockbackImpulse` 按创建时间衰减，`ApplyKnockback` 里的 `Task` 定时摘除），宿主移动前读取加和、移动后减回。
-6. `HealthManager` 在 `_Ready` 里复制 `HP` 资源，避免同场景多实例共用一份血量；无敌状态放在 `Player.Attributes` 的 `Invincibility`，`Invincible` 只读判定、`InvincibleOnHurt` 用 `Task` 定时挂 / 摘 `InvincibleBuff`，`PlayerHealthManager` 不再持有计时器。
-7. 战斗单位生命周期钩子：`_Ready` 末尾派发 `ICombatInit`；`_PhysicsProcess` 在最终移动前派发 `ICombatUpdate`；致命伤时 `Die` 派发 `ICombatDeath`（`QueueFree` 前）。受伤被 `IHurtCalculate` 取消时，本次击退也一并跳过。
+1. 碰撞入口：`BulletHitbox`（`Area2D`，mask 指向 `EnemyHurt`）收到 `AreaEntered` 后遍历 `IBulletCollisionResponse`；`BulletHit` 找到对端 `Hurtbox` 并调 `hitbox.HitSender.OnHitSend(hurtbox.HitReceiver)`。`NormalBullet` 自身的 `BodyEntered` / `BodyExited` 也派发同一批响应（墙体方向），两条路径共用一套词条。
+2. 发送：`NormalBullet.OnHitSend` 用 `AttributeInfo<Damage>` 构造 `DamageInfo`（位置取 `GetHitReceiverInfo()` 里的 `PositionInfo`，方向取 `Velocity`，速度为 0 时退化为指向目标），快照 `IBulletHit` 后逐个 `OnHit` 改写伤害；再组装 `ComponentContainer<IHitInfo>`：`DamageInfoForEnemy(amount)` + `KnockbackInfoForEnemy(damage.Direction * Knockback)`，交给 `receiver.OnHitReceive`。当前实现**丢弃返回值**（`OnHitResolved` 仍是计划项），也没有按目标去重——重复命中靠碰撞层 / mask 与 `IsDespawning` 兜住。
+3. 接受：`EnemyBase.OnHitReceive` / `Player.OnHitReceive` 只认成对类型，先逐个 `ITakeDamage.TakeDamage` 收集 `DamageResult`；只要有一次 `IsDamageApplied == false`（类型不匹配或被计算管道取消）就整体返回，本次击退一并跳过；否则再收集 `KnockbackInfo*` → `KnockbackManager.ApplyKnockback(ref ...)` → `KnockbackResult`。返回值是 `ComponentContainer<IHitResult>`，发送方目前不用，但词条可以依赖它被正确填充。
+4. 伤害 → 受伤：`TakeDamageManager.TakeDamage` 是模板方法：`IDamageCalculate` 管道（`null` 取消）→ `TryGetHurtAmount` 做类型翻译（不成对返回 false）→ `CreateHurt(amount)` 构造 `HurtInfoFor*` → `HealthManager.Hurt`（内部先 `IBeforeHurt` 通知、再 `IHurtCalculate` 管道、最后 `ApplyHurt` 校验类型 + 扣血 + 致命时 `Die`，返回 `HurtResult`）→ `IAfterHurt`。最终返回 `DamageResult(IsDamageApplied, DamageInfo, HurtResult)`。
+5. 销毁：子弹统一走 `IBullet.Despawn(DespawnReason)`：先置 `IBullet.IsDespawning`，再派发 `IBulletDespawn`，最后 `QueueFree`；重复调用被忽略。`BulletLifetimeCompare`（`Lifetime`）、`BulletSplit`（`Hit`，`despawnOnSplit` 为 true 时）、`BulletDespawnOnCollision`（`Manual`）都调它，不要在词条里直接 `QueueFree`；子弹与 `BulletHitbox` 的提前返回也读 `IsDespawning`，不要用 `IsQueuedForDeletion()`。
+6. 击退与运动分离：击退速度存黑板 `KnockbackVelocity`（BaseValue 0）。`KnockbackManager` 把一次击退包成 `KnockbackImpulse`（记创建时间，`GetSpeed()` 按已过时间算，过期返回 0），临时挂 `KnockbackAdd`（`IModifierCalculate<KnockbackVelocity>`）到属性链，并用 `Task.Delay` 定时摘除；宿主在移动前把 `Speed + knockback` 写进 `Velocity`，移动后再减回。
+7. HP 与无敌：`HealthManager._Ready` 里 `Duplicate()` 复制 `HP` 资源，避免同场景多实例共用；无敌窗口由 `Invincibility` 属性 + `Invincible` / `InvincibleOnHurt` 维护。
+8. `EnemyHitbox` 目前只发送 `DamageInfoForPlayer`（`CreateKnockbackInfo` 尚未接入），接触攻击的击退还没生效；要接线时按 `KnockbackInfoForPlayer` 的曲线委托补。
 
-层号（`project.godot` 已命名）：8 PlayerHurt / 9 EnemyHurt / 10 PlayerHit / 11 EnemyHit，对应位值 128 / 256 / 512 / 1024。
+层号（`project.godot` 已命名，位值为 `2^(n-1)`）：4 World(8) / 6 Player(32) / 7 Enemy(64) / 8 PlayerHurt(128) / 9 EnemyHurt(256) / 10 PlayerHit(512) / 11 EnemyHit(1024) / 12 PlayerProjectile(2048) / 13 EnemyProjectile(4096) / 14 Hazard(8192) / 15 Pickup(16384) / 16 Interactable(32768) / 17 Trigger(65536) / 18 Destructible(131072)。现状：玩家本体 6 + mask World，敌人本体 7 + mask World，`PlayerHurtbox` = 8，`EnemyHurtbox` = 9，`BulletHitbox` = 10 且 mask 9，`EnemyHitbox` = 11 且 mask 8，子弹刚体 = 12 + mask World；13–18 已命名但暂未使用。
+
+## 文档同步
+
+`策划案/词条设计.md` 是词条系统的设计文档，含大量"待落地"计划（§2.2.3 的 `IBulletHit.OnHitResolved`、`IEmitPlan` / `EmitPlan`、`IStatusReceiver`、`IHealth` 等），不要把计划当现状：当前行为以代码与本文件为准。文档里也残留着与代码不一致的历史描述（例如命中按 `HashSet<ulong>` 去重、`BulletHitConfig.priority` 可配），发现时以代码为准并顺手修正。改战斗管线或发射链时，同步更新对应小节（伤害管线 §2.5、战斗单位钩子 §2.2.2、发射侧 §3.2）。
 
 ## Communication
 
@@ -66,13 +148,29 @@ Follow the existing C# style: four-space indentation, braces on their own lines,
 
 ## Tests and Review
 
-There are no repository-defined test or formatting commands. At minimum, build after C# changes and launch the relevant scene in Godot to check runtime behavior. For pull requests, describe the behavior changed, list validation performed, link related issues when applicable, and include screenshots or a short recording for visible scene/UI changes.
+There is no repository-defined formatting command; the gdUnit4 suite above (`dotnet test` or the Godot runner) is the only automated test entry. At minimum, `dotnet build` and run the suite after C# changes, and launch the relevant scene in Godot to check runtime behavior. For pull requests, describe the behavior changed, list validation performed, link related issues when applicable, and include screenshots or a short recording for visible scene/UI changes.
 
-改动发射或子弹词条后，在 `Main.tscn` 中用玩家发射子弹，按改动范围检查发射方向、碰撞响应或超时消失。验证寿命时，朝空旷处发射，避免子弹提前碰撞。
+改动发射 / 子弹词条后，在 `Main.tscn` 里用玩家（左键）发射：确认朝当前朝向出弹、命中 `Enemy` 会扣血、朝空旷处约 1 秒后消失（`Player.tscn` 的 `BulletLifetimeCompareConfig.lifetimeSeconds`）；改分裂时确认命中后生成 3 发扇形分裂弹，且分裂弹也按寿命消失。
 
 改动战斗管线后，除 `dotnet build` 外至少验证三点：子弹命中 `Enemy` 会扣血、闪红、被击退并在约 10 发后死亡；`Enemy` 接触玩家会扣血并进入 1 秒无敌；朝空处射击时子弹仍按寿命消失。
 
-改动战斗单位钩子后，额外确认 `Enemy.tscn` 的 `modsConfig` 能挂载词条、受击闪红只在实际掉血时触发，并检查敌人死亡/释放时控制台无词条生命周期报错。
+改动战斗单位钩子后，额外确认 `Enemy.tscn` 的 `modsConfig` 能挂载词条、受击闪红只在实际掉血时触发，并检查敌人死亡 / 释放时控制台无词条生命周期报错。
+
+### 词条落坑清单
+
+- 漏传 `Sequence` → `AddModifier` 抛 `ArgumentOutOfRangeException`；一律 `ModifierSequenceManager.GetSequence()`。
+- 遍历中增删同桶词条 → `InvalidOperationException`；先 `ToArray()`（`Die`、`OnHitSend` 的命中遍历都这么写）。`Despawn` 派发 `IBulletDespawn` 时没有快照，销毁词条里不要再增删同桶词条。
+- `AddValue<T>` 同类型调两次 → 抛异常；值槽用 `GetOrAddValue<T>(value)`，只读值读 `BaseValue`。
+- 物理回调里 `AddChild` / 改 `Shape` → 先 `Callable.From(...).CallDeferred()`（`BulletSplit` 的写法）。
+- 命中回调里 `QueueFree` 后继续访问节点 → 入口先 `IsDespawning` / `IsInstanceValid` 早退。
+- `IAfterHurt` 不查 `IsHurtApplied` / `AppliedHurt > 0` → 0 伤害或被无敌拒绝时也会闪红、回血。
+- 在 `IHurtCalculate` / `IDamageCalculate` 里改载荷类型 → 敌人 / 玩家的 `HurtInfo*`、`DamageInfo*` 不能互换；用 `HurtAmount` / `Amount` 读值，改值就按原类型重建。
+- 绕过 `ITakeDamage.TakeDamage` 直连 `HealthManager.Hurt` → 会跳过 `IAfterHurt` 与宿主的击退结算。
+- 把 `ICombatant` 当节点用 → 接口不暴露节点；需要位置 / 视觉时转 `HealthManager.HealthOwner`。
+- 临时击退 / 无敌词条不摘除 → 属性链上残留 calculate 槽位；`ApplyKnockback` / `InvincibleOnHurt` 里的 `Task.Delay` + `Remove*` 是范例。
+- 带 `Tween` 的词条不在 `ExitContainer` 里清理 → 移除后仍改宿主颜色（`HurtFlash` 已实现）。
+- `BulletLifetimeCompare` 单独挂载 → 没有 `BulletLifetimeTimer` 写时间，子弹永不超时；两者必须同容器或经容器集继承。
+- `Hitbox.Container` 只有 `BulletHitbox` 有值（`NormalBullet` 的 `Setup` 传了容器）；`EnemyHitbox` 走自己重写的 `OnCollisionEntered`，不要读 `Container`。
 
 ## Commits
 
