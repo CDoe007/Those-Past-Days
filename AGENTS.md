@@ -44,7 +44,7 @@ Follow the existing C# style: four-space indentation, braces on their own lines,
 
 命中类词条实现 `IBulletHit`（改写伤害、决定是否继续飞），销毁类词条实现 `IBulletDespawn`（超时、命中、主动销毁都会走到）。
 
-战斗单位（敌人 / 玩家）的词条钩子：`ICombatInit`（初始化）、`ICombatUpdate`（逐物理帧）、`IBeforeHurt`（受伤前通知，void）、`IHurtCalculate`（受伤计算管道，返回新 `IHurt`，返回 `null` 取消）、`IAfterHurt`（受伤后）、`ICombatDeath`（死亡）。`ICombatant` 是初始化 / 逐帧 / 死亡钩子的宿主抽象（`Speed` / `IsDead`，不暴露节点本身），`EnemyBase` 与 `Player` 都实现它；受伤相关的三个钩子只依赖 `HealthManager`，不要求宿主实现 `ICombatant`。无敌由 `Invincible`（`IHurtCalculate`，读 `Player.Attributes` 的 `Invincibility`）+ `InvincibleOnHurt`（`IAfterHurt`，用 `Task` 定时挂 / 摘恒真的 `InvincibleBuff`）实现，不再写死在 `PlayerHealthManager`。
+战斗单位（敌人 / 玩家）的词条钩子：`ICombatInit`（初始化）、`ICombatUpdate`（逐物理帧）、`IDamageCalculate`（伤害计算管道，返回新 `IDamage`，返回 `null` 取消）、`IBeforeHurt`（受伤前通知，void）、`IHurtCalculate`（受伤计算管道，返回新 `IHurt`，返回 `null` 取消）、`IAfterHurt`（受伤后）、`ICombatDeath`（死亡）。`ICombatant` 是初始化 / 逐帧 / 死亡钩子的宿主抽象（`Speed` / `IsDead`，不暴露节点本身），`EnemyBase` 与 `Player` 都实现它；伤害 / 受伤链上的钩子只依赖 `HealthManager`，不要求宿主实现 `ICombatant`。无敌由 `Invincible`（`IHurtCalculate`，读 `Player.Attributes` 的 `Invincibility`）+ `InvincibleOnHurt`（`IAfterHurt`，用 `Task` 定时挂 / 摘恒真的 `InvincibleBuff`）实现，不再写死在 `PlayerHealthManager`。
 
 ## 战斗管线
 
@@ -52,9 +52,9 @@ Follow the existing C# style: four-space indentation, braces on their own lines,
 
 1. 发送方：`NormalBullet.OnHitSend` 命中 `IHitReceiver` 时先按 `HashSet<ulong>` 去重，构造 `DamageInfo`，遍历 `IBulletHit` 改写伤害并决定去留，再把 `DamageInfoForEnemy` / `KnockbackInfoForEnemy` 装进 `ComponentContainer<IHitInfo>`；`EnemyHitbox` 同理发送 `*ForPlayer`。无命中词条时默认不穿透。
 2. 子弹销毁统一走 `IBullet.Despawn(DespawnReason)`：先派发 `IBulletDespawn`，再 `QueueFree`。`BulletLifetimeCompare` / `BulletDespawnOnCollision` / `BulletSplit` 都调它，不要再直接 `QueueFree`。
-3. 接收方：`Player` / `EnemyBase` 实现 `IHitReceiver`，解析 `ComponentContainer<IHitInfo>`：`ITakeDamage.TakeDamage` 是受伤入口（模板方法：`IBeforeHurt` 通知 → `IHurtCalculate` 管道 → `CreateHurt` 构造载荷 → `HealthManager.Hurt` 结算 → `IAfterHurt`），把 `DamageInfoForEnemy/Player` 翻译成受伤数值，用 `CreateHurt` 构造 `HurtInfoForEnemy/Player` 后交给 `HealthManager.Hurt`；`KnockbackManager` 施加击退并写回结果。受击盒只负责把宿主的 receiver 暴露给发送方。
+3. 接收方：`Player` / `EnemyBase` 实现 `IHitReceiver`，解析 `ComponentContainer<IHitInfo>`：`ITakeDamage.TakeDamage` 是受伤入口（模板方法：`IDamageCalculate` 伤害管道 → 类型翻译 → `IBeforeHurt` 通知 → `IHurtCalculate` 管道 → `CreateHurt` 构造载荷 → `HealthManager.Hurt` 结算 → `IAfterHurt`），把 `DamageInfoForEnemy/Player` 翻译成受伤数值，用 `CreateHurt` 构造 `HurtInfoForEnemy/Player` 后交给 `HealthManager.Hurt`；`KnockbackManager` 把击退包成 `KnockbackImpulse`，临时挂 `KnockbackAdd` 到黑板并用 `Task` 定时摘除，写回 `KnockbackResult`。受击盒只负责把宿主的 receiver 暴露给发送方。
 4. 伤害与受伤类型必须成对：对敌用 `*ForEnemy`、对玩家用 `*ForPlayer`，用错类型会被结算方静默丢弃。
-5. 击退与运动速度分离：`EnemyBase.KnockbackVelocity` / `Player.KnockbackVelocity` 在移动前加和、移动后减回。
+5. 击退与运动速度分离：击退速度存在黑板 `KnockbackVelocity`（BaseValue 0，`KnockbackAdd` 临时叠加、`KnockbackImpulse` 按创建时间衰减，`ApplyKnockback` 里的 `Task` 定时摘除），宿主移动前读取加和、移动后减回。
 6. `HealthManager` 在 `_Ready` 里复制 `HP` 资源，避免同场景多实例共用一份血量；无敌状态放在 `Player.Attributes` 的 `Invincibility`，`Invincible` 只读判定、`InvincibleOnHurt` 用 `Task` 定时挂 / 摘 `InvincibleBuff`，`PlayerHealthManager` 不再持有计时器。
 7. 战斗单位生命周期钩子：`_Ready` 末尾派发 `ICombatInit`；`_PhysicsProcess` 在最终移动前派发 `ICombatUpdate`；致命伤时 `Die` 派发 `ICombatDeath`（`QueueFree` 前）。受伤被 `IHurtCalculate` 取消时，本次击退也一并跳过。
 
