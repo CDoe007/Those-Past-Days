@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-用 Godot 4.7.2 .NET 版打开仓库中的 `明日黄花/project.godot`。以下路径均相对于 `明日黄花/`。
+用 Godot 4.8 .NET 版打开仓库中的 `明日黄花/project.godot`。以下路径均相对于 `明日黄花/`。
 
 - `Scenes/Main.tscn` 是主场景（`project.godot` 用 `uid://b4617hiicsxqj` 引用）：地面 `StaticBody2D`（World 层，含 `PlatformSurface` 与 `CollisionShape2D`）、`Player`、`Enemy`、`Camera2D`。`Scenes/Player.tscn` 配置玩家状态机、玩家侧管理器与玩家词条；`Scenes/Enemy.tscn` 配置 `EnemyBase`、三个敌人管理器、受击盒与接触攻击盒。
 - 输入动作在 `project.godot` 的 `[input]` 里：`RunLeft`(A) / `RunRight`(D) / `Jump`(Space) / `Attack`(鼠标左键)。`Player.MoveDirection` 读前两个，状态机读 `Jump` / `Attack`。
@@ -30,7 +30,7 @@ godot --path .                  # Open/run the project in Godot
 godot --headless --path . --editor --quit  # Import/check project in headless editor mode
 ```
 
-项目用 `Godot.NET.Sdk/4.7.2` + `net11.0`；`Stateless` 5.21.0 驱动玩家状态机；`gdUnit4.api` / `gdUnit4.test.adapter` / `gdUnit4.analyzers` + `Microsoft.NET.Test.Sdk` 提供 C# 测试支持。`godot` 不一定在 PATH 里：必须用 4.7.2 .NET 版（本机 Godot 目录下还有 4.4 / 4.5.1 / 4.6.1 等旧版，不要混用），`.runsettings`（本地文件、被忽略）里 `GODOT_BIN` 记录了具体路径。
+项目用 `Godot.NET.Sdk/4.8.0` + `net11.0`；`Stateless` 5.21.0 驱动玩家状态机；`gdUnit4.api` / `gdUnit4.test.adapter` / `gdUnit4.analyzers` + `Microsoft.NET.Test.Sdk` 提供 C# 测试支持。`godot` 不一定在 PATH 里：必须用 4.8 .NET 版（本机 Godot 目录下还有 4.4 / 4.5.1 / 4.6.1 / 4.7.2 等旧版，不要混用），`.runsettings`（本地文件、被忽略）里 `GODOT_BIN` 记录了具体路径。
 
 测试用例在 `tests/` 下：`[TestSuite]` 类 + `[TestCase]` 方法（`using GdUnit4; using static GdUnit4.Assertions;`），会被编进游戏程序集，所以改完先 `dotnet build`。两个入口等价：
 
