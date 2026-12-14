@@ -1,10 +1,10 @@
 [GlobalClass]
-public partial class BulletLifetimeCompareConfig : ModifierConfig<IBulletUpdate>
+public partial class BulletLifetimeCompareConfig : ModifierConfig<BulletUpdate>
 {
 	[Export] float lifetimeSeconds = 5f;
 
-	protected override IBulletUpdate CreateModifier()
+	protected override BulletUpdate CreateModifier()
 	{
-		return new BulletLifetimeCompare(ModifierSequenceManager.GetSequence(), lifetimeSeconds);
+		return new BulletLifetimeCompare(lifetimeSeconds);
 	}
 }

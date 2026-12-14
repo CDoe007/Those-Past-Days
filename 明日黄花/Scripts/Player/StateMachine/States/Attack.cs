@@ -10,8 +10,8 @@ public partial class Attack : PlayerStateBase
 
 	void Emit()
 	{
-		var emits = ((IModifierContainerNode)Player).GetModifiers<IEmit>();
-		var bullets = ((IModifierContainerNode)Player).GetModifiers<IBulletEmitInfo>();
+		var emits = ((IModifierContainerNode)Player).GetModifiers<Emit>();
+		var bullets = ((IModifierContainerNode)Player).GetModifiers<BulletEmitInfo>();
 		foreach (var mod in emits)
 			foreach (var bullet in bullets)
 				mod.OnEmit(bullet, new PlayerEmitInfo(GetTree().CurrentScene, Player));

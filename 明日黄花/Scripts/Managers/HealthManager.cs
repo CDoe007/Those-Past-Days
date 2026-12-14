@@ -1,6 +1,6 @@
 /// <summary>
 /// 血量管理器基类：持有 <see cref="HP"/> 资源，并在 <see cref="Hurt"/> 里统一收口受伤。
-/// 收口顺序：<see cref="IBeforeHurt"/> 通知 → <see cref="IHurtCalculate"/> 管道计算载荷 → 子类 <see cref="ApplyHurt"/> 结算。
+/// 收口顺序：<see cref="BeforeHurt"/> 通知 → <see cref="HurtCalculate"/> 管道计算载荷 → 子类 <see cref="ApplyHurt"/> 结算。
 /// 场景里的 <c>sub_resource</c> 会被所有实例共用，因此这里复制一份，保证每个角色独立血量。
 /// </summary>
 [GlobalClass]
@@ -40,17 +40,17 @@ public abstract partial class HealthManager : Node
     }
 
     /// <summary>
-    /// 受伤收口：先派发受伤前钩子（只通知），再跑 <see cref="IHurtCalculate"/> 管道，最后交给子类结算。
-    /// 管道任一环返回 null 即取消本次受伤，此时本方法返回 null：不扣血、不派发 <see cref="IAfterHurt"/>、不结算击退。
+    /// 受伤收口：先派发受伤前钩子（只通知），再跑 <see cref="HurtCalculate"/> 管道，最后交给子类结算。
+    /// 管道任一环返回 null 即取消本次受伤，此时本方法返回 null：不扣血、不派发 <see cref="AfterHurt"/>、不结算击退。
     /// </summary>
     public HurtResult? Hurt(IHurt hurtInfo)
     {
         if (container is not null)
         {
-            foreach (var beforeHurt in container.GetModifiers<IBeforeHurt>())
+            foreach (var beforeHurt in container.GetModifiers<BeforeHurt>())
                 beforeHurt.OnBeforeHurt(this, hurtInfo);
             IHurt? current = hurtInfo;
-            foreach (var calculate in container.GetModifiers<IHurtCalculate>())
+            foreach (var calculate in container.GetModifiers<HurtCalculate>())
             {
                 current = calculate.CalculateHurt(this, current);
                 if (current is null)

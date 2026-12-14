@@ -43,3 +43,6 @@ desktop.ini
 .runsettings
 
 reports/
+
+# ---------- gdUnit4 VSTest 适配器生成物 ----------
+gdunit4_testadapter_v5/

@@ -1,6 +1,6 @@
-public record NormalEmit(uint Sequence) : IEmit
+public class NormalEmit : Emit
 {
-	public void OnEmit(IBulletEmitInfo bulletEmitInfo, EmitInfo emitInfo)
+	public override void OnEmit(BulletEmitInfo bulletEmitInfo, EmitInfo emitInfo)
 	{
 		var bulletNode = bulletEmitInfo.BulletPrefab.Instantiate();
 		if (emitInfo is PlayerEmitInfo playerEmitInfo)

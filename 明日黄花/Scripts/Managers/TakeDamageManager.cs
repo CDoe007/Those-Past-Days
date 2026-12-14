@@ -19,18 +19,18 @@ public abstract partial class TakeDamageManager : Node, ITakeDamage
     }
 
     /// <summary>
-    /// 受伤统一入口：先跑伤害计算管道（<see cref="IDamageCalculate"/>），再校验伤害与受伤类型是否成对，
-    /// 构造 <see cref="IHurt"/> 交给 <see cref="HealthManager.Hurt"/>（内部派发 <see cref="IBeforeHurt"/>、
-    /// 跑 <see cref="IHurtCalculate"/> 管道并结算），最后派发 <see cref="IAfterHurt"/>。
+    /// 受伤统一入口：先跑伤害计算管道（<see cref="DamageCalculate"/>），再校验伤害与受伤类型是否成对，
+    /// 构造 <see cref="IHurt"/> 交给 <see cref="HealthManager.Hurt"/>（内部派发 <see cref="BeforeHurt"/>、
+    /// 跑 <see cref="HurtCalculate"/> 管道并结算），最后派发 <see cref="AfterHurt"/>。
     /// 任一管道返回 null 表示取消：不扣血、不派发受伤后、不结算击退。
     /// </summary>
     public DamageResult TakeDamage(IDamage damageInfo)
     {
-        // 伤害管道（仿照 IHurtCalculate）：先于类型翻译与受伤链。
+        // 伤害管道（仿照 HurtCalculate）：先于类型翻译与受伤链。
         if (container is not null)
         {
             IDamage? current = damageInfo;
-            foreach (var calculate in container.GetModifiers<IDamageCalculate>())
+            foreach (var calculate in container.GetModifiers<DamageCalculate>())
             {
                 current = calculate.CalculateDamage(HealthManager, current);
                 if (current is null)
@@ -48,10 +48,10 @@ public abstract partial class TakeDamageManager : Node, ITakeDamage
         if (hurtResult is not { } result)
             return new DamageResult(false, damageInfo, null);
 
-        // 被 IHurtCalculate 取消时不会走到这里；结算被拒绝（类型不匹配）时仍会派发。
+        // 被 HurtCalculate 取消时不会走到这里；结算被拒绝（类型不匹配）时仍会派发。
         if (container is not null)
         {
-            foreach (var modifier in container.GetModifiers<IAfterHurt>())
+            foreach (var modifier in container.GetModifiers<AfterHurt>())
                 modifier.OnAfterHurt(HealthManager, in result);
         }
 

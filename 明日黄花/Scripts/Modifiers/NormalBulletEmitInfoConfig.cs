@@ -1,10 +1,10 @@
 [GlobalClass]
-public partial class NormalBulletEmitInfoConfig : ModifierConfig<IBulletEmitInfo>
+public partial class NormalBulletEmitInfoConfig : ModifierConfig<BulletEmitInfo>
 {
 	[Export] PackedScene? bulletPrefab;
 	[Export] float speed;
-	protected override IBulletEmitInfo CreateModifier()
+	protected override BulletEmitInfo CreateModifier()
 	{
-		return new NormalBulletEmitInfo(ModifierSequenceManager.GetSequence(), bulletPrefab!, speed);
+		return new NormalBulletEmitInfo(bulletPrefab!, speed);
 	}
 }

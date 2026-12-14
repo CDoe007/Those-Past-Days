@@ -23,47 +23,106 @@ public class ModifierCoreTest
     }
 
     [TestCase]
+    public void Modifier_ConstructorAssignsSequenceAutomatically()
+    {
+        // Sequence 由基类构造函数分配；场景 / 配置不再手工传序号。
+        var modifier = new TestModifier();
+
+        AssertThat(modifier.Sequence != 0).IsTrue();
+    }
+
+    [TestCase]
     public void Container_AddsQueryAndRemovesByStaticBucket()
     {
         using var container = new ModifierContainer();
-        var modifier = new TestModifier(ModifierSequenceManager.GetSequence());
+        var modifier = new TestModifier();
 
-        container.AddModifier<IModifier>(modifier);
+        container.AddModifier<Modifier>(modifier);
 
         AssertThat(container.Count == 1).IsTrue();
-        AssertThat(container.HasComponent<IModifier>()).IsTrue();
-        AssertThat(container.GetComponents<IModifier>().Any(m => ReferenceEquals(m, modifier))).IsTrue();
+        AssertThat(container.HasComponent<Modifier>()).IsTrue();
+        AssertThat(container.GetComponents<Modifier>().Any(m => ReferenceEquals(m, modifier))).IsTrue();
 
-        AssertThat(container.RemoveModifier<IModifier>(modifier)).IsTrue();
+        AssertThat(container.RemoveModifier<Modifier>(modifier)).IsTrue();
         AssertThat(container.Count == 0).IsTrue();
-        AssertThat(container.HasComponent<IModifier>()).IsFalse();
+        AssertThat(container.HasComponent<Modifier>()).IsFalse();
     }
 
     [TestCase]
     public void Container_RejectsZeroSequence()
     {
         using var container = new ModifierContainer();
+        var modifier = new TestModifier { Sequence = 0 };
+        var rejected = false;
 
-        // Sequence 必须由 ModifierSequenceManager 生成；0 会在加入时抛 ArgumentOutOfRangeException。
-        AssertThrown(() => container.AddModifier<IModifier>(new TestModifier(0)));
+        // 正常构造的 Sequence 一定非零；这里用对象初始化器强行置 0，验证容器仍会拒绝。
+        try
+        {
+            container.AddModifier<Modifier>(modifier);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            rejected = true;
+        }
+
+        AssertThat(rejected).IsTrue();
+    }
+
+    [TestCase]
+    public void Container_AppliesRuleWhenQueryingModifiers()
+    {
+        using var container = new ModifierContainer();
+        var low = new TestModifier(-10);
+        var high = new TestModifier(10);
+
+        container.AddModifier<Modifier>(low);
+        container.AddModifier<Modifier>(high);
+        container.AddModifier<ModifierRule<Modifier>>(new ReverseRule());
+
+        var modifiers = ((IModifierContainer)container).GetModifiers<Modifier>().ToArray();
+
+        AssertThat(modifiers.Length == 2).IsTrue();
+        AssertThat(ReferenceEquals(modifiers[0], high)).IsTrue();
+        AssertThat(ReferenceEquals(modifiers[1], low)).IsTrue();
+    }
+
+    [TestCase]
+    public void ContainerSet_MergesContainersAndDeduplicatesBySequence()
+    {
+        using var main = new ModifierContainer();
+        using var child = new ModifierContainer();
+        var shared = new TestModifier(10);
+        var childOnly = new TestModifier(-10);
+
+        main.AddModifier<Modifier>(shared);
+        child.AddModifier<Modifier>(childOnly);
+        child.AddModifier<Modifier>(shared);
+
+        var set = new ModifierContainerSet(new List<IModifierContainer> { main, child });
+        var merged = set.GetComponents<Modifier>().ToArray();
+
+        // 同一个词条经两个容器可见时只产出一次，顺序仍按 Priority。
+        AssertThat(merged.Length == 2).IsTrue();
+        AssertThat(ReferenceEquals(merged[0], childOnly)).IsTrue();
+        AssertThat(ReferenceEquals(merged[1], shared)).IsTrue();
     }
 
     [TestCase]
     public void Container_OrdersByPriorityThenSequence()
     {
         using var container = new ModifierContainer();
-        var late = new TestModifier(ModifierSequenceManager.GetSequence(), 10);
-        var early = new TestModifier(ModifierSequenceManager.GetSequence(), -10);
-        var middleA = new TestModifier(ModifierSequenceManager.GetSequence());
-        var middleB = new TestModifier(ModifierSequenceManager.GetSequence());
+        var late = new TestModifier(10);
+        var early = new TestModifier(-10);
+        var middleA = new TestModifier();
+        var middleB = new TestModifier();
 
         // 故意乱序加入，验证排序由 Priority -> Sequence 决定，而不是注入顺序。
-        container.AddModifier<IModifier>(late);
-        container.AddModifier<IModifier>(middleB);
-        container.AddModifier<IModifier>(early);
-        container.AddModifier<IModifier>(middleA);
+        container.AddModifier<Modifier>(late);
+        container.AddModifier<Modifier>(middleB);
+        container.AddModifier<Modifier>(early);
+        container.AddModifier<Modifier>(middleA);
 
-        var ordered = container.GetComponents<IModifier>().ToArray();
+        var ordered = container.GetComponents<Modifier>().ToArray();
 
         AssertThat(ordered.Length == 4).IsTrue();
         AssertThat(ReferenceEquals(ordered[0], early)).IsTrue();
@@ -72,8 +131,16 @@ public class ModifierCoreTest
         AssertThat(ReferenceEquals(ordered[3], late)).IsTrue();
     }
 
-    sealed record TestModifier(uint Sequence, int PriorityValue = 0) : IModifier
+    sealed class TestModifier(int PriorityValue = 0) : Modifier
     {
-        public int Priority => PriorityValue;
+        public override int Priority => PriorityValue;
+    }
+
+    sealed class ReverseRule : ModifierRule<Modifier>
+    {
+        public override IEnumerable<Modifier> GetRelatedModifiers(
+            IEnumerable<Modifier> modifiers,
+            IModifierContainer container)
+            => modifiers.Reverse();
     }
 }

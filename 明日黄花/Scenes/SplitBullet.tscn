@@ -3,11 +3,11 @@
 [ext_resource type="Script" uid="uid://cufh7xjoy6k2m" path="res://Scripts/Player/Bullet/NormalBullet.cs" id="1_split"]
 [ext_resource type="Script" uid="uid://cnp26o34h0den" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" id="2_split"]
 [ext_resource type="Script" uid="uid://08m2vukok4ok" path="res://Scripts/Player/Bullet/BulletHitbox.cs" id="3_hitbox"]
-[ext_resource type="Script" uid="uid://c5qny4mqck8gm" path="res://Scripts/Modifiers/BulletHitConfig.cs" id="4_hitcfg"]
+[ext_resource type="Script" uid="uid://dtrrf0j1mucif" path="res://Scripts/Modifiers/BulletHitResponseConfig.cs" id="4_hitcfg"]
 
 [sub_resource type="Resource" id="Resource_hitcfg"]
 script = ExtResource("4_hitcfg")
-metadata/_custom_type_script = "uid://c5qny4mqck8gm"
+metadata/_custom_type_script = "uid://dtrrf0j1mucif"
 
 [sub_resource type="Resource" id="Resource_configs"]
 script = ExtResource("2_split")

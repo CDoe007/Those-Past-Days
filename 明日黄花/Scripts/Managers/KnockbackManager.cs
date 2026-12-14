@@ -19,7 +19,7 @@ public abstract partial class KnockbackManager : Node
     /// <summary>把一次击退作为临时词条挂到属性计算链上，返回挂上的词条，供调用方起 Task 定时摘除。</summary>
     protected static KnockbackAdd AddImpulse(AttributeInfo<KnockbackVelocity> attribute, KnockbackImpulse impulse)
     {
-        var add = new KnockbackAdd(ModifierSequenceManager.GetSequence(), impulse);
+        var add = new KnockbackAdd(impulse);
         attribute.AddModifierCalculate(add);
         return add;
     }

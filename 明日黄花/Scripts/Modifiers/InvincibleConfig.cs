@@ -1,6 +1,6 @@
 [GlobalClass]
-public partial class InvincibleConfig : ModifierConfig<IHurtCalculate>
+public partial class InvincibleConfig : ModifierConfig<HurtCalculate>
 {
-    protected override IHurtCalculate CreateModifier()
-        => new Invincible(ModifierSequenceManager.GetSequence());
+    protected override HurtCalculate CreateModifier()
+        => new Invincible();
 }

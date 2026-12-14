@@ -1,8 +1,8 @@
 [GlobalClass]
-public partial class BulletLifetimeTimerConfig : ModifierConfig<IBulletUpdate>
+public partial class BulletLifetimeTimerConfig : ModifierConfig<BulletUpdate>
 {
-	protected override IBulletUpdate CreateModifier()
+	protected override BulletUpdate CreateModifier()
 	{
-		return new BulletLifetimeTimer(ModifierSequenceManager.GetSequence());
+		return new BulletLifetimeTimer();
 	}
 }

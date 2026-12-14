@@ -1,8 +1,8 @@
 namespace Core.Modifier;
 
-public class ModifierComparer<T> : IComparer<T> where T : IModifier
+public class ModifierComparer<T> : IComparer<T> where T : Modifier
 {
-    public static ModifierComparer<T> Instance = new();
+    public static readonly ModifierComparer<T> Instance = new();
 
     public static int CompareModifiers(T? x, T? y)
     {

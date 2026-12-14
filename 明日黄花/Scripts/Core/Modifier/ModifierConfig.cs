@@ -1,6 +1,6 @@
 namespace Core.Modifier;
 
-public abstract partial class ModifierConfig<T> : ModifierConfigBase where T : class, IModifier
+public abstract partial class ModifierConfig<T> : ModifierConfigBase where T : Modifier
 {
 	protected abstract T CreateModifier();
 

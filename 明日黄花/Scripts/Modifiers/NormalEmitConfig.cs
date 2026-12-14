@@ -1,8 +1,8 @@
 [GlobalClass]
-public partial class NormalEmitConfig : ModifierConfig<IEmit>
+public partial class NormalEmitConfig : ModifierConfig<Emit>
 {
-	protected override IEmit CreateModifier()
+	protected override Emit CreateModifier()
 	{
-		return new NormalEmit(ModifierSequenceManager.GetSequence());
+		return new NormalEmit();
 	}
 }

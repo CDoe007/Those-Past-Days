@@ -1,8 +1,8 @@
 [GlobalClass]
-public partial class BulletDespawnOnCollisionConfig : ModifierConfig<IBulletCollisionResponse>
+public partial class BulletDespawnOnCollisionConfig : ModifierConfig<BulletCollisionResponse>
 {
-	protected override IBulletCollisionResponse CreateModifier()
+	protected override BulletCollisionResponse CreateModifier()
 	{
-		return new BulletDespawnOnCollision(ModifierSequenceManager.GetSequence());
+		return new BulletDespawnOnCollision();
 	}
 }

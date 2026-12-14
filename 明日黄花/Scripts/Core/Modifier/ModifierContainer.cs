@@ -6,11 +6,11 @@ public class ModifierContainer : IModifierContainer, IDisposable
     // 元素类型与键严格一致，查询时可以直接把内部集合当作 IEnumerable<T> 返回，不再 Cast<T>()。
     protected readonly Dictionary<Type, object> Modifiers = new();
 
-    readonly SortedSet<IModifier> components = new(ModifierComparer<IModifier>.Instance);
+    readonly SortedSet<Modifier> components = new(ModifierComparer<Modifier>.Instance);
 
     public int Count => components.Count;
 
-    public void AddModifier<T>(T modifier) where T : IModifier
+    public void AddModifier<T>(T modifier) where T : Modifier
     {
         if (modifier.Sequence == 0)
             throw new ArgumentOutOfRangeException(nameof(modifier), modifier.DisplayName, "Sequence不能为0");
@@ -30,7 +30,7 @@ public class ModifierContainer : IModifierContainer, IDisposable
         set.Add(modifier);
     }
 
-    public bool RemoveModifier<T>(T modifier) where T : IModifier
+    public bool RemoveModifier<T>(T modifier) where T : Modifier
     {
         if (!Modifiers.TryGetValue(typeof(T), out var boxed))
             return false;
@@ -57,7 +57,7 @@ public class ModifierContainer : IModifierContainer, IDisposable
     }
 
     /// <summary>
-    /// 释放容器内的全部词条，逐个触发 <see cref="IModifier.ExitContainer"/>。
+    /// 释放容器内的全部词条，逐个触发 <see cref="Modifier.ExitContainer"/>。
     /// 由宿主在自身销毁时显式调用（对应 <see cref="Godot.GodotObject.NotificationPredelete"/>），重复调用无副作用。
     /// </summary>
     public void Dispose()
@@ -65,16 +65,16 @@ public class ModifierContainer : IModifierContainer, IDisposable
         ClearModifiers();
     }
 
-    public IEnumerable<IModifier> GetComponents() => components;
+    public IEnumerable<Modifier> GetComponents() => components;
 
-    public bool ContainsModifier(IModifier modifier) => components.Contains(modifier);
+    public bool ContainsModifier(Modifier modifier) => components.Contains(modifier);
 
     // 零分配查询：命中时直接返回内部有序集合（隐式转换为 IEnumerable<T>，不复制、不装箱）；
     // 未命中返回静态空数组。返回的是内部集合的视图，调用方不要反向修改它。
-    public IEnumerable<T> GetComponents<T>() where T : IModifier
+    public IEnumerable<T> GetComponents<T>() where T : Modifier
         => Modifiers.TryGetValue(typeof(T), out var set) && set is IEnumerable<T> typed
             ? typed
             : Array.Empty<T>();
 
-    public bool HasComponent<T>() where T : IModifier => Modifiers.ContainsKey(typeof(T));
+    public bool HasComponent<T>() where T : Modifier => Modifiers.ContainsKey(typeof(T));
 }

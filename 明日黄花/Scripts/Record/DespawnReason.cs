@@ -1,5 +1,5 @@
 /// <summary>
-/// 子弹销毁原因，供 <see cref="IBulletDespawn"/> 词条区分处理。
+/// 子弹销毁原因，供 <see cref="BulletDespawn"/> 词条区分处理。
 /// </summary>
 public enum DespawnReason
 {

@@ -1,1 +1,1 @@
-public record NormalBulletEmitInfo(uint Sequence, PackedScene BulletPrefab, float Speed) : IBulletEmitInfo;
+public class NormalBulletEmitInfo(PackedScene bulletPrefab, float speed) : BulletEmitInfo(bulletPrefab, speed);

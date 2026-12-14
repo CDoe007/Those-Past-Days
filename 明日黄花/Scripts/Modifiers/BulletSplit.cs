@@ -2,25 +2,24 @@
 /// 子弹命中物体后分裂成多枚子弹。
 /// 分裂子弹按 <see cref="IBullet"/> 匹配并加载对应预制体，发射点取命中位置，沿原飞行方向扇形展开。
 /// </summary>
-public record BulletSplit(
-	uint Sequence,
-	PackedScene? SplitBulletPrefab,
-	int Count,
-	float SpreadAngleDegrees,
-	float SpeedScale,
-	bool DespawnOnSplit) : IBulletCollisionResponse
+public class BulletSplit(
+	PackedScene? splitBulletPrefab,
+	int count,
+	float spreadAngleDegrees,
+	float speedScale,
+	bool despawnOnSplit) : BulletCollisionResponse
 {
 	// 同一枚子弹只分裂一次，避免同帧多次碰撞重复生成分裂子弹。
 	bool split;
 
-	public void OnCollisionEntered(IBullet bullet, Node self, Node node)
+	public override void OnCollisionEntered(IBullet bullet, Node self, Node node)
 	{
 		if (split)
 			return;
 
 		split = true;
 
-		if (bullet is not Node sourceNode || SplitBulletPrefab is null)
+		if (bullet is not Node sourceNode || splitBulletPrefab is null)
 			return;
 
 		var parent = sourceNode.GetParent();
@@ -35,28 +34,28 @@ public record BulletSplit(
 		// 物理查询回调期间不能新增物理节点，延迟到本帧末尾再生成分裂子弹。
 		Callable.From(() => Spawn(parent, position, velocity, inheritedContainers)).CallDeferred();
 
-		if (DespawnOnSplit)
+		if (despawnOnSplit)
 			bullet.Despawn(DespawnReason.Hit);
 	}
 
 	void Spawn(Node parent, Vector2 position, Vector2 velocity, IModifierContainer[] inheritedContainers)
 	{
-		if (!GodotObject.IsInstanceValid(parent) || SplitBulletPrefab is null)
+		if (!GodotObject.IsInstanceValid(parent) || splitBulletPrefab is null)
 			return;
 
 		var direction = velocity.IsZeroApprox() ? Vector2.Right : velocity.Normalized();
-		var speed = velocity.Length() * SpeedScale;
-		var count = Math.Max(Count, 0);
-		var startAngle = count > 1 ? -SpreadAngleDegrees / 2 : 0;
-		var angleStep = count > 1 ? SpreadAngleDegrees / (count - 1) : 0;
+		var speed = velocity.Length() * speedScale;
+		var spawnCount = Math.Max(count, 0);
+		var startAngle = spawnCount > 1 ? -spreadAngleDegrees / 2 : 0;
+		var angleStep = spawnCount > 1 ? spreadAngleDegrees / (spawnCount - 1) : 0;
 
-		for (var i = 0; i < count; i++)
+		for (var i = 0; i < spawnCount; i++)
 		{
-			var instance = SplitBulletPrefab.Instantiate();
+			var instance = splitBulletPrefab.Instantiate();
 			// 只有实现了 IBullet 的节点才被视为分裂子弹，其余实例直接丢弃。
 			if (instance is not IBullet splitBullet)
 			{
-				GD.PushError($"{nameof(BulletSplit)}：分裂子弹 {SplitBulletPrefab.ResourcePath} 未实现 {nameof(IBullet)}。");
+				GD.PushError($"{nameof(BulletSplit)}：分裂子弹 {splitBulletPrefab.ResourcePath} 未实现 {nameof(IBullet)}。");
 				instance.Free();
 				continue;
 			}

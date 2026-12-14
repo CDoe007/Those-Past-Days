@@ -81,7 +81,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
         modsConfig!.AddRangeTo(ModifierContainer);
 
-        foreach (var init in ((IModifierContainer)this).GetModifiers<ICombatInit>())
+        foreach (var init in ((IModifierContainer)this).GetModifiers<CombatInit>())
             init.OnInit(this);
     }
 
@@ -94,7 +94,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         Speed = ApplyGravity(Speed, delta);
 
         // 逐帧词条在最终移动前运行：减速、持续位移等可以直接改写 Speed。
-        foreach (var update in ((IModifierContainer)this).GetModifiers<ICombatUpdate>())
+        foreach (var update in ((IModifierContainer)this).GetModifiers<CombatUpdate>())
             update.OnUpdate(this, delta);
 
         if (IsDead)
@@ -133,7 +133,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         IsDead = true;
 
         // 先快照：死亡词条可能在 OnDeath 里增删容器内的其它词条。
-        foreach (var death in ((IModifierContainer)this).GetModifiers<ICombatDeath>().ToArray())
+        foreach (var death in ((IModifierContainer)this).GetModifiers<CombatDeath>().ToArray())
             death.OnDeath(this);
 
         SetPhysicsProcess(false);

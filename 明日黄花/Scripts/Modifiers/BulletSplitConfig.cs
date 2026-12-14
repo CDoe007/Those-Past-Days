@@ -1,5 +1,5 @@
 [GlobalClass]
-public partial class BulletSplitConfig : ModifierConfig<IBulletCollisionResponse>
+public partial class BulletSplitConfig : ModifierConfig<BulletCollisionResponse>
 {
 	[Export] PackedScene? splitBulletPrefab;
 	[Export] int count = 3;
@@ -7,8 +7,8 @@ public partial class BulletSplitConfig : ModifierConfig<IBulletCollisionResponse
 	[Export] float speedScale = 1f;
 	[Export] bool despawnOnSplit = true;
 
-	protected override IBulletCollisionResponse CreateModifier()
+	protected override BulletCollisionResponse CreateModifier()
 	{
-		return new BulletSplit(ModifierSequenceManager.GetSequence(), splitBulletPrefab, count, spreadAngleDegrees, speedScale, despawnOnSplit);
+		return new BulletSplit(splitBulletPrefab, count, spreadAngleDegrees, speedScale, despawnOnSplit);
 	}
 }

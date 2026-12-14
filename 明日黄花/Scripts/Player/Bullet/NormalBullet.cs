@@ -64,8 +64,8 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 		modConfigs!.AddRangeTo(ModifierContainer);
 
-		if (!ModifierContainer.GetComponents<IBulletCollisionResponse>().Any(modifier => modifier is BulletHit))
-			new BulletHitConfig().AddTo(ModifierContainer);
+		if (!ModifierContainer.GetComponents<BulletCollisionResponse>().Any(modifier => modifier is BulletHitResponse))
+			new BulletHitResponseConfig().AddTo(ModifierContainer);
 
 		hitbox = GetNode<BulletHitbox>("BulletHitbox");
 
@@ -74,7 +74,7 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 		Hitbox.Setup(this, this);
 
-		foreach (var init in ((IModifierContainer)this).GetModifiers<IBulletInit>())
+		foreach (var init in ((IModifierContainer)this).GetModifiers<BulletInit>())
 			init.OnInit(this);
 	}
 
@@ -84,14 +84,14 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		if (IsDespawning)
 			return;
 
-		var updates = ((IModifierContainer)this).GetModifiers<IBulletUpdate>();
+		var updates = ((IModifierContainer)this).GetModifiers<BulletUpdate>();
 		foreach (var update in updates)
 			update.OnUpdate(this, delta);
 
 		if (IsDespawning)
 			return;
 
-		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
+		var responses = ((IModifierContainer)this).GetModifiers<BulletCollisionResponse>();
 		foreach (var response in responses)
 			foreach (var collision in GetCollidingBodies())
 				response.OnCollisionUpdate(this, this, collision, delta);
@@ -101,7 +101,7 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	{
 		if (IsDespawning)
 			return;
-		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
+		var responses = ((IModifierContainer)this).GetModifiers<BulletCollisionResponse>();
 		foreach (var response in responses)
 			response.OnCollisionEntered(this, this, node);
 	}
@@ -111,7 +111,7 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 		if (IsDespawning)
 			return;
 
-		var responses = ((IModifierContainer)this).GetModifiers<IBulletCollisionResponse>();
+		var responses = ((IModifierContainer)this).GetModifiers<BulletCollisionResponse>();
 		foreach (var response in responses)
 			response.OnCollisionExited(this, this, node);
 	}
@@ -140,7 +140,7 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 
 		var hasHitModifier = false;
 		// 先快照：命中词条可能在 OnHit 里调用 Despawn，销毁词条可能增删容器内的其它词条。
-		var hits = ((IModifierContainer)this).GetModifiers<IBulletHit>().ToArray();
+		var hits = ((IModifierContainer)this).GetModifiers<BulletHit>().ToArray();
 		foreach (var hit in hits)
 		{
 			hasHitModifier = true;
@@ -169,18 +169,18 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	}
 
 	/// <summary>
-	/// 统一的销毁入口：先让 <see cref="IBulletDespawn"/> 词条处理「消失时」效果，再释放节点。
+	/// 统一的销毁入口：先让 <see cref="BulletDespawn"/> 词条处理「消失时」效果，再释放节点。
 	/// </summary>
 	public void Despawn(DespawnReason reason)
 	{
-		// 先置位再派发：IBulletDespawn 词条内部再次调用 Despawn 也会被忽略，
+		// 先置位再派发：BulletDespawn 词条内部再次调用 Despawn 也会被忽略，
 		// 保证销毁词条与 QueueFree 只执行一次。
 		if (IsDespawning)
 			return;
 
 		despawning = true;
 
-		var despawns = ((IModifierContainer)this).GetModifiers<IBulletDespawn>();
+		var despawns = ((IModifierContainer)this).GetModifiers<BulletDespawn>();
 		foreach (var despawn in despawns)
 			despawn.OnDespawn(this, reason);
 

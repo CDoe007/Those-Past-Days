@@ -14,7 +14,7 @@ public partial class BulletHitbox : Hitbox
     {
         if (Bullet.IsDespawning)
             return;
-        var responses = Container.GetModifiers<IBulletCollisionResponse>();
+        var responses = Container.GetModifiers<BulletCollisionResponse>();
         foreach (var response in responses)
             response.OnCollisionEntered(Bullet, this, node);
     }
@@ -24,7 +24,7 @@ public partial class BulletHitbox : Hitbox
         if (Bullet.IsDespawning)
             return;
 
-        var responses = Container.GetModifiers<IBulletCollisionResponse>();
+        var responses = Container.GetModifiers<BulletCollisionResponse>();
         foreach (var response in responses)
             response.OnCollisionExited(Bullet, this, node);
     }
