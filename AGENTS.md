@@ -9,7 +9,7 @@
 - 子弹有两个预制体，都挂 `Scripts/Player/Bullet/NormalBullet.cs`：`Scenes/NormalBullet.tscn`（基础弹，容器里挂 `BulletHitResponseConfig` 与 `BulletSplitConfig`）与 `Scenes/SplitBullet.tscn`（分裂弹，只挂 `BulletHitResponseConfig`）。
 - `Scripts/Player/` 放玩家本体（`Player.cs`、`Facings.cs`）、状态机（`StateMachine/`、`StateMachine/States/`）、子弹（`Bullet/`）与玩家侧管理器（`Managers/`）。
 - `Scripts/Enemies/EnemyBase.cs` 是敌人基类（`[GlobalClass]`，`[Export] modsConfig`，`_Ready` 里自动加入 `Enemies` 组）；`Scripts/Enemy/Managers/` 是敌人侧管理器实现。注意目录名：`Enemies` 只放基类，`Enemy` 放具体管理器，不要混用。
-- `Scripts/Managers/` 是三个管理器的抽象基类：`HealthManager`（受伤收口 + 血量）、`TakeDamageManager`（伤害 → 受伤模板方法）、`KnockbackManager`（击退冲量）；具体实现按阵营放在 `Scripts/Player/Managers/` 与 `Scripts/Enemy/Managers/`。
+- `Scripts/Managers/` 是三个管理器的抽象基类：`HealthManager`（受伤收口 + 血量）、`TakeDamageManager`（伤害 → 受伤模板方法）、`KnockbackManager`（击退请求 → `KnockbackUpdate` 逐帧词条）；具体实现按阵营放在 `Scripts/Player/Managers/` 与 `Scripts/Enemy/Managers/`。
 - `Scripts/Core/` 放与玩法无关的设施：`Modifier/`（词条基类、容器、容器集、规则、比较器、序列号、配置基类）、`AttributeSet/`（`AttributeSet`、`AttributeInfo<T>`、`ModifierCalculate<T>`）、`ComponentModel/`（`ComponentContainer`）、`StateMachine/`（包装 `Stateless` 的状态机）、`ExtensionCanceledException/`（`StateFireCanceledException`）。
 - `Scripts/Interface/` 放跨模块接口（子弹、战斗单位、命中收发、伤害 / 受伤 / 击退、属性宿主）；`Scripts/Bases/Modifiers/` 放词条钩子的抽象基类（`BulletInit` / `BulletUpdate` / `BulletCollisionResponse` / `BulletHit` / `BulletDespawn` / `BulletEmitInfo` / `Emit` / `CombatInit` / `CombatUpdate` / `CombatDeath` / `DamageCalculate` / `BeforeHurt` / `HurtCalculate` / `AfterHurt`）。
 - `Scripts/Modifiers/` 放具体词条与其 `*Config`；`Scripts/Record/` 放载荷与结果（`DamageInfo*`、`HurtInfo*`、`KnockbackInfo*`、`DamageResult` / `HurtResult` / `KnockbackResult`、`DespawnReason`）、属性维度结构（`Damage`、`Knockback`、`BulletElapsedTime`、`Invincibility`、`KnockbackVelocity`）以及 `HP` 资源。
@@ -68,7 +68,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 - **一个词条实例只进一个桶**：`AddModifier<T>` 先往全局 `SortedSet<Modifier>` 里加，加不进就返回；同一个实例只在 config 的 `T` 桶里被查到。
 - **`Sequence` 非零且唯一**：由 `Modifier` 构造函数自动分配（内部调用 `ModifierSequenceManager.GetSequence()`），配置里不要再手工传；`ModifierComparer` 先比 `Priority`（小者先）、再比 `Sequence`，`Sequence == 0` 会在加入 / 比较时抛 `ArgumentOutOfRangeException`。
 - **跨钩子顺序不可调**：同一钩子内靠 `Priority` 定序，不同钩子之间的先后就是宿主的派发顺序（见下面的战斗管线）。
-- **遍历与修改**：遍历中可能增删同桶词条时先 `ToArray()` 快照；`GetComponents<T>()` 返回内部集合视图，不要反向修改。
+- **遍历与修改**：`GetComponents<T>()` 返回内部集合视图；`GetModifiers<T>()` 无论有没有 `ModifierRule<T>` 都只返回惰性序列（规则也是惰性串联），不会自动 `ToArray()`。遍历中可能增删同桶词条时由调用方先 `ToArray()` 快照（`EnemyBase` / `Player` 的 `CombatUpdate` 遍历、`Die`、`OnHitSend` 的 `BulletHit` 遍历与 `ModifierContainer.ClearModifiers()` 都如此）；不要反向修改返回集合。
 - **容器集**：`ModifierContainerSet` 把多个容器合成一个视图并按 `Sequence` 去重；`IModifierContainerNode.AddChild(other)` 让宿主看见别的容器——子弹靠它继承玩家容器，`AttributeSet` 靠它看见宿主的词条。`ModifierRule<T>` 能在 `GetModifiers<T>` 时过滤 / 重排结果。
 - **属性黑板**：`AttributeSet` 是按类型索引的 `Dictionary<Type, object>`，每个维度一个 `AttributeInfo<T>`；`AddValue<T>` 同类型只能调一次，可能缺失时用 `GetOrAddValue<T>(value)` / `SetValue<T>(value)`。修饰词条继承 `ModifierCalculate<T>`，用 `AttributeInfo<T>.AddModifierCalculate` 挂载，`CurrentValue` 才带修饰；计数 / 进度这类只读值读 `BaseValue`。
 - 属性链是级联的：`AttributeInfo<T>` → `AttributeSet` → 宿主（`Player` / `EnemyBase` / `NormalBullet` 都在构造函数里 `((IModifierContainerNode)Attributes).AddChild(this)`），所以挂在宿主容器上的 `ModifierCalculate<T>` 也会作用于全部属性。
@@ -133,7 +133,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 3. 接受：`EnemyBase.OnHitReceive` / `Player.OnHitReceive` 只认成对类型，先逐个 `ITakeDamage.TakeDamage` 收集 `DamageResult`；只要有一次 `IsDamageApplied == false`（类型不匹配或被计算管道取消）就整体返回，本次击退一并跳过；否则再收集 `KnockbackInfo*` → `KnockbackManager.ApplyKnockback(ref ...)` → `KnockbackResult`。返回值是 `ComponentContainer<IHitResult>`，发送方目前不用，但词条可以依赖它被正确填充。
 4. 伤害 → 受伤：`TakeDamageManager.TakeDamage` 是模板方法：`DamageCalculate` 管道（`null` 取消）→ `TryGetHurtAmount` 做类型翻译（不成对返回 false）→ `CreateHurt(amount)` 构造 `HurtInfoFor*` → `HealthManager.Hurt`（内部先 `BeforeHurt` 通知、再 `HurtCalculate` 管道、最后 `ApplyHurt` 校验类型 + 扣血 + 致命时 `Die`，返回 `HurtResult`）→ `AfterHurt`。最终返回 `DamageResult(IsDamageApplied, DamageInfo, HurtResult)`。
 5. 销毁：子弹统一走 `IBullet.Despawn(DespawnReason)`：先置 `IBullet.IsDespawning`，再派发 `BulletDespawn`，最后 `QueueFree`；重复调用被忽略。`BulletLifetimeCompare`（`Lifetime`）、`BulletSplit`（`Hit`，`despawnOnSplit` 为 true 时）、`BulletDespawnOnCollision`（`Manual`）都调它，不要在词条里直接 `QueueFree`；子弹与 `BulletHitbox` 的提前返回也读 `IsDespawning`，不要用 `IsQueuedForDeletion()`。
-6. 击退与运动分离：击退速度存黑板 `KnockbackVelocity`（BaseValue 0）。`KnockbackManager` 把一次击退包成 `KnockbackImpulse`（记创建时间，`GetSpeed()` 按已过时间算，过期返回 0），临时挂 `KnockbackAdd`（`ModifierCalculate<KnockbackVelocity>`）到属性链，并用 `Task.Delay` 定时摘除；宿主在移动前把 `Speed + knockback` 写进 `Velocity`，移动后再减回。
+6. 击退与运动分离：击退速度存黑板 `KnockbackVelocity`（BaseValue 0）。`KnockbackManager` 把一次击退包成 `KnockbackUpdate`（`CombatUpdate` 词条，持有 `getSpeed` / `isActive` 委托）并挂进宿主的 `CombatUpdate` 桶；它的 `EnterContainer` 再往同一容器挂一个 `KnockbackAdd`（`ModifierCalculate<KnockbackVelocity>`），`OnUpdate` 每帧把采样到的击退速度写进 `AddSpeed`。窗口到期时 `OnUpdate` 调用 `RemoveModifier<CombatUpdate>(this)` 自摘除，`ExitContainer` 用原容器移除自己挂的 `KnockbackAdd`。宿主遍历 `CombatUpdate` 必须 `.ToArray()` 快照（自摘除会改动 `SortedSet`）；宿主在移动前把 `Speed + knockback` 写进 `Velocity`，移动后再减回。
 7. HP 与无敌：`HealthManager._Ready` 里 `Duplicate()` 复制 `HP` 资源，避免同场景多实例共用；无敌窗口由 `Invincibility` 属性 + `Invincible` / `InvincibleOnHurt` 维护。
 8. `EnemyHitbox` 目前只发送 `DamageInfoForPlayer`（`CreateKnockbackInfo` 尚未接入），接触攻击的击退还没生效；要接线时按 `KnockbackInfoForPlayer` 的曲线委托补。
 
@@ -160,7 +160,7 @@ There is no repository-defined formatting command; the gdUnit4 suite above (`dot
 ### 词条落坑清单
 
 - 手工把 `Sequence` 置 0（正常构造不会）→ `AddModifier` 抛 `ArgumentOutOfRangeException`。
-- 遍历中增删同桶词条 → `InvalidOperationException`；先 `ToArray()`（`Die`、`OnHitSend` 的命中遍历都这么写）。`Despawn` 派发 `BulletDespawn` 时没有快照，销毁词条里不要再增删同桶词条。
+- 遍历中增删同桶词条 → `InvalidOperationException`（`Collection was modified...`）；`GetModifiers<T>()` 不会自动快照，先 `ToArray()`（`Die`、`OnHitSend` 的命中遍历、`EnemyBase` / `Player` 的 `CombatUpdate` 遍历、`ModifierContainer.ClearModifiers()` 都这么写）。`Despawn` 派发 `BulletDespawn` 时没有快照，销毁词条里不要再增删同桶词条。
 - `AddValue<T>` 同类型调两次 → 抛异常；值槽用 `GetOrAddValue<T>(value)`，只读值读 `BaseValue`。
 - 物理回调里 `AddChild` / 改 `Shape` → 先 `Callable.From(...).CallDeferred()`（`BulletSplit` 的写法）。
 - 命中回调里 `QueueFree` 后继续访问节点 → 入口先 `IsDespawning` / `IsInstanceValid` 早退。
@@ -168,7 +168,7 @@ There is no repository-defined formatting command; the gdUnit4 suite above (`dot
 - 在 `HurtCalculate` / `DamageCalculate` 里改载荷类型 → 敌人 / 玩家的 `HurtInfo*`、`DamageInfo*` 不能互换；用 `HurtAmount` / `Amount` 读值，改值就按原类型重建。
 - 绕过 `ITakeDamage.TakeDamage` 直连 `HealthManager.Hurt` → 会跳过 `AfterHurt` 与宿主的击退结算。
 - 把 `ICombatant` 当节点用 → 接口不暴露节点；需要位置 / 视觉时转 `HealthManager.HealthOwner`。
-- 临时击退 / 无敌词条不摘除 → 属性链上残留 calculate 槽位；`ApplyKnockback` / `InvincibleOnHurt` 里的 `Task.Delay` + `Remove*` 是范例。
+- 临时击退 / 无敌词条不摘除 → 属性链上残留 calculate 槽位；`KnockbackUpdate.ExitContainer` 必须用原容器移除自己挂的 `KnockbackAdd`（`OnUpdate` 到期自摘除时会触发它）；`InvincibleOnHurt` 仍是 `Task.Delay` + `RemoveModifierCalculate` 的范例。
 - 带 `Tween` 的词条不在 `ExitContainer` 里清理 → 移除后仍改宿主颜色（`HurtFlash` 已实现）。
 - `BulletLifetimeCompare` 单独挂载 → 没有 `BulletLifetimeTimer` 写时间，子弹永不超时；两者必须同容器或经容器集继承。
 - `Hitbox.Container` 只有 `BulletHitbox` 有值（`NormalBullet` 的 `Setup` 传了容器）；`EnemyHitbox` 走自己重写的 `OnCollisionEntered`，不要读 `Container`。

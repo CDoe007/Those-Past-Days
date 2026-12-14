@@ -15,11 +15,11 @@ public abstract class Modifier
         Sequence = ModifierSequenceManager.GetSequence();
     }
 
-    public virtual void EnterContainer()
+    public virtual void EnterContainer(ModifierContainer modifierContainer)
     {
     }
 
-    public virtual void ExitContainer()
+    public virtual void ExitContainer(ModifierContainer modifierContainer)
     {
     }
 }

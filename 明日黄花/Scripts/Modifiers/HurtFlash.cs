@@ -25,7 +25,7 @@ public class HurtFlash(Color flashColor, float flashSeconds, float restoreSecond
 		tween.TweenProperty(canvas, "modulate", Colors.White, Mathf.Max(0.0f, restoreSeconds));
 	}
 
-	public override void ExitContainer()
+	public override void ExitContainer(ModifierContainer _)
 	{
 		tween?.Kill();
 		tween = null;

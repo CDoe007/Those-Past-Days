@@ -85,7 +85,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	{
 		StateMachine.Update(delta);
 
-		foreach (var update in ((IModifierContainer)this).GetModifiers<CombatUpdate>())
+		foreach (var update in ((IModifierContainer)this).GetModifiers<CombatUpdate>().ToArray())
 			update.OnUpdate(this, delta);
 
 		// 击退走黑板：移动前加和、移动后减回，Speed 只表示自身运动。

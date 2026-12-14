@@ -1,6 +1,6 @@
 /// <summary>
-/// 敌人的击退管理器：把固定冲量包成 <see cref="KnockbackImpulse"/>（按 <see cref="duration"/> 线性衰减），
-/// 在 <see cref="ApplyKnockback"/> 里挂上临时 <see cref="KnockbackAdd"/> 并创建 Task 定时摘除。
+/// 敌人的击退管理器：把固定冲量包成按 <see cref="duration"/> 线性衰减的 <see cref="KnockbackUpdate"/>，
+/// 挂到宿主的 <see cref="CombatUpdate"/> 桶里，由词条在窗口结束后自行摘除。
 /// 不使用行为树 / Blackboard 组件，任何敌人（含未来无 AI 的靶子）都能直接用。
 /// </summary>
 [GlobalClass]
@@ -28,14 +28,11 @@ public partial class EnemyKnockbackManager : KnockbackManager
         if (force.IsZeroApprox() || Mathf.IsZeroApprox((float)seconds))
             return new KnockbackResult(false);
 
-        var impulse = new KnockbackImpulse(
+        var knockbackUpdate = new KnockbackUpdate(
             t => force * (1.0f - Mathf.Clamp((float)(t / seconds), 0.0f, 1.0f)),
-            t => t < seconds,
-            seconds);
+            t => t < seconds);
 
-        var attribute = GetKnockbackAttribute(enemy);
-        var add = AddImpulse(attribute, impulse);
-        _ = RemoveAfterDelayAsync(attribute, add, seconds);
+        Combatant.ModifierContainer.AddModifier<CombatUpdate>(knockbackUpdate);
 
         return new KnockbackResult(true);
     }

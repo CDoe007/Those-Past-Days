@@ -73,7 +73,8 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         hurtbox = GetNode<EnemyHurtbox>("Hurtbox");
 
         HealthManager.Setup(this, this);
-        takeDamage.Setup(HealthManager, this);
+        TakeDamage.Setup(HealthManager, this);
+        KnockbackManager.Setup(this);
         hurtbox.Setup(this);
 
         // 先建黑板，击退词条才有槽位可写。
@@ -94,7 +95,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
         Speed = ApplyGravity(Speed, delta);
 
         // 逐帧词条在最终移动前运行：减速、持续位移等可以直接改写 Speed。
-        foreach (var update in ((IModifierContainer)this).GetModifiers<CombatUpdate>())
+        foreach (var update in ((IModifierContainer)this).GetModifiers<CombatUpdate>().ToArray())
             update.OnUpdate(this, delta);
 
         if (IsDead)

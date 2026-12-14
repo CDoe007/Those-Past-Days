@@ -1,33 +1,23 @@
 /// <summary>
-/// 玩家的击退管理器：把曲线击退包成 <see cref="KnockbackImpulse"/>（采样 <see cref="KnockbackInfoForPlayer"/> 的委托），
-/// 在 <see cref="ApplyKnockback"/> 里挂上临时 <see cref="KnockbackAdd"/> 并创建 Task 定时摘除。
+/// 玩家的击退管理器：把曲线击退包成 <see cref="KnockbackUpdate"/>（采样 <see cref="KnockbackInfoForPlayer"/> 的委托），
+/// 挂到宿主的 <see cref="CombatUpdate"/> 桶里，由词条在窗口结束后自行摘除。
 /// </summary>
 [GlobalClass]
 public partial class PlayerKnockbackManager : KnockbackManager
 {
     [Export] Vector2 mass = Vector2.One;
 
-    Player? player;
-
-    public void Setup(Player _player) => player = _player;
-
     public override KnockbackResult ApplyKnockback(ref IKnockback knockInfo)
     {
-        if (player is null
-            || knockInfo is not KnockbackInfoForPlayer playerKnockback
+        if (knockInfo is not KnockbackInfoForPlayer playerKnockback
             || playerKnockback.HasKnockback is null
             || playerKnockback.GetKnockbackForce is null
             || !playerKnockback.HasKnockback(0.0))
             return new KnockbackResult(false);
 
-        var impulse = new KnockbackImpulse(
-            t => Scale(playerKnockback.GetKnockbackForce(t)),
-            playerKnockback.HasKnockback,
-            playerKnockback.Duration);
+        var knockbackUpdate = new KnockbackUpdate(t => Scale(playerKnockback.GetKnockbackForce(t)), playerKnockback.HasKnockback);
+        Combatant.ModifierContainer.AddModifier<CombatUpdate>(knockbackUpdate);
 
-        var attribute = GetKnockbackAttribute(player);
-        var add = AddImpulse(attribute, impulse);
-        _ = RemoveAfterDelayAsync(attribute, add, playerKnockback.Duration);
 
         return new KnockbackResult(true);
     }

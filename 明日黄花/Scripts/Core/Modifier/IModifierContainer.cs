@@ -10,9 +10,9 @@ public interface IModifierContainer
         var modifiers = GetComponents<T>();
         if (!HasComponent<ModifierRule<T>>())
             return modifiers;
-        IEnumerable<T> result = modifiers.ToArray();
+        IEnumerable<T> result = modifiers;
         foreach (var rule in GetModifiers<ModifierRule<T>>())
             result = rule.GetRelatedModifiers(result, this);
-        return result.ToArray();
+        return result;
     }
 }

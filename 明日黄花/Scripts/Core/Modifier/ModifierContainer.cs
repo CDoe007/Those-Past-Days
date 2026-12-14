@@ -26,7 +26,7 @@ public class ModifierContainer : IModifierContainer, IDisposable
             Modifiers.Add(typeof(T), set);
         }
 
-        modifier.EnterContainer();
+        modifier.EnterContainer(this);
         set.Add(modifier);
     }
 
@@ -43,14 +43,15 @@ public class ModifierContainer : IModifierContainer, IDisposable
         if (set.Count == 0)
             Modifiers.Remove(typeof(T));
 
-        modifier.ExitContainer();
+        modifier.ExitContainer(this);
         return true;
     }
 
     public void ClearModifiers()
     {
-        foreach (var modifier in components)
-            modifier.ExitContainer();
+        // 词条的 ExitContainer 可能顺手摘除自己挂上的子词条，先快照再遍历。
+        foreach (var modifier in components.ToArray())
+            modifier.ExitContainer(this);
 
         Modifiers.Clear();
         components.Clear();
