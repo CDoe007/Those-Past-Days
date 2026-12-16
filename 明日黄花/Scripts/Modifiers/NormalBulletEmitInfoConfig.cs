@@ -2,9 +2,9 @@
 public partial class NormalBulletEmitInfoConfig : ModifierConfig<BulletEmitInfo>
 {
 	[Export] PackedScene? bulletPrefab;
-	[Export] float speed;
+	[Export] float speedScale = 1f;
 	protected override BulletEmitInfo CreateModifier()
 	{
-		return new NormalBulletEmitInfo(bulletPrefab!, speed);
+		return new NormalBulletEmitInfo(bulletPrefab!, speedScale);
 	}
 }

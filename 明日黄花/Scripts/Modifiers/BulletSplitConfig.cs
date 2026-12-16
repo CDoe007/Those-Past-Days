@@ -9,6 +9,7 @@ public partial class BulletSplitConfig : ModifierConfig<BulletCollisionResponse>
 
 	protected override BulletCollisionResponse CreateModifier()
 	{
-		return new BulletSplit(splitBulletPrefab, count, spreadAngleDegrees, speedScale, despawnOnSplit);
+		// 数量由 BulletSplit 透传给 EmitInfo；扇形角度属于 Emit 的形状配置。
+		return new BulletSplit(splitBulletPrefab, count, speedScale, despawnOnSplit, new NormalEmit(spreadAngleDegrees));
 	}
 }

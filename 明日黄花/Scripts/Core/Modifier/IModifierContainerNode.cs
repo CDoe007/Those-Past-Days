@@ -34,4 +34,19 @@ public interface IModifierContainerNode : IModifierContainer
     {
         ModifierContainerSet.RemoveModifierContainer(modifierContainerNode.ModifierContainerSet);
     }
+
+    static IModifierContainer[] GetInheritedContainers(IModifierContainerNode source)
+    {
+        var containers = source.ModifierContainerSet.GetModifierContainers();
+        var inherited = new List<IModifierContainer>(containers.Count);
+        foreach (var container in containers)
+        {
+            if (ReferenceEquals(container, source.ModifierContainer))
+                continue;
+
+            inherited.Add(container);
+        }
+
+        return inherited.ToArray();
+    }
 }

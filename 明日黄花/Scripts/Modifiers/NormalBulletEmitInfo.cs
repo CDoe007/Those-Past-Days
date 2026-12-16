@@ -1,1 +1,1 @@
-public class NormalBulletEmitInfo(PackedScene bulletPrefab, float speed) : BulletEmitInfo(bulletPrefab, speed);
+public class NormalBulletEmitInfo(PackedScene bulletPrefab, float speedScale) : BulletEmitInfo(bulletPrefab, speedScale);

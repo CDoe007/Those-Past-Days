@@ -1,0 +1,316 @@
+using System.Threading.Tasks;
+using Core.Modifier;
+using GdUnit4;
+using static GdUnit4.Assertions;
+
+namespace ThosePastDays.Tests;
+
+/// <summary>
+/// 首批战斗词条在真实玩家、子弹、敌人场景中的接线与回归测试。
+/// </summary>
+[TestSuite]
+[RequireGodotRuntime]
+public class BulletModifierRuntimeTest
+{
+	const string PlayerPath = "res://Scenes/Player.tscn";
+	const string NormalBulletPath = "res://Scenes/NormalBullet.tscn";
+	const string EnemyPath = "res://Scenes/Enemy.tscn";
+	const string GalePresetPath = "res://Assets/Modifiers/Gale.tres";
+	const string HeavyPresetPath = "res://Assets/Modifiers/Heavy.tres";
+	const string PiercePresetPath = "res://Assets/Modifiers/Pierce.tres";
+	const string KnockbackPresetPath = "res://Assets/Modifiers/Knockback.tres";
+
+	[TestCase]
+	public void PlayerEmit_UsesBulletSpeedScale_AndAppliesAllThreeStatEntries()
+	{
+		var tree = (SceneTree)Engine.GetMainLoop();
+		var parent = new Node2D();
+		var player = GD.Load<PackedScene>(PlayerPath).Instantiate<Player>();
+		tree.Root.AddChild(parent);
+		tree.Root.AddChild(player);
+
+		try
+		{
+			var emits = ((IModifierContainerNode)player).GetModifiers<Emit>().ToArray();
+			var bulletsInfo = ((IModifierContainerNode)player).GetModifiers<BulletEmitInfo>().ToArray();
+			AssertThat(emits.Length).IsEqual(1);
+			AssertThat(bulletsInfo.Length).IsEqual(1);
+
+			var emitInfo = new PlayerEmitInfo(parent, player);
+			emits[0].OnEmit(bulletsInfo[0], emitInfo);
+			var baseline = parent.GetChildren().OfType<NormalBullet>().Single();
+
+			AssertThat(baseline.Velocity.X).IsEqualApprox(500f, 0.01f);
+			AssertThat(baseline.Attributes.GetValue<Damage>().CurrentValue.Value).IsEqualApprox(10f, 0.001f);
+			AssertThat(baseline.Attributes.GetValue<Knockback>().CurrentValue.Value).IsEqualApprox(180f, 0.001f);
+
+			AddPreset(player.ModifierContainer, GalePresetPath);
+			AddPreset(player.ModifierContainer, HeavyPresetPath);
+			AddPreset(player.ModifierContainer, KnockbackPresetPath);
+
+			emits[0].OnEmit(bulletsInfo[0], emitInfo);
+			var boosted = parent.GetChildren().OfType<NormalBullet>().Last();
+
+			// 500 × 1.15（疾风弹）× 0.90（重弹）= 517.5；重弹另有伤害 +25%。
+			AssertThat(boosted.Velocity.X).IsEqualApprox(517.5f, 0.01f);
+			AssertThat(boosted.Attributes.GetValue<Damage>().CurrentValue.Value).IsEqualApprox(12.5f, 0.001f);
+			AssertThat(boosted.Attributes.GetValue<Knockback>().CurrentValue.Value).IsEqualApprox(360f, 0.001f);
+		}
+		finally
+		{
+			parent.Free();
+			player.Free();
+		}
+	}
+
+	[TestCase]
+	public async Task Pierce_DamagesTwoTargets_ThenStopsBeforeThird_AndSplitsOnceOnFinalHit()
+	{
+		var tree = (SceneTree)Engine.GetMainLoop();
+		var arena = new Node2D();
+		tree.Root.AddChild(arena);
+
+		try
+		{
+			var enemies = SpawnEnemies(arena, 3);
+			var hurtboxes = enemies.Select(enemy => enemy.GetNode<EnemyHurtbox>("Hurtbox")).ToArray();
+			var bulletScene = GD.Load<PackedScene>(NormalBulletPath);
+
+			var firstBullet = SpawnPiercingBullet(arena, bulletScene);
+			firstBullet.Hitbox.OnCollisionEntered(hurtboxes[0]);
+			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
+			AssertThat(firstBullet.IsDespawning).IsFalse();
+
+			// 同一目标再次报告命中不能重复扣血，也不能重复消耗穿透次数。
+			firstBullet.Hitbox.OnCollisionEntered(hurtboxes[0]);
+			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
+
+			firstBullet.Hitbox.OnCollisionEntered(hurtboxes[1]);
+			AssertThat(enemies[1].HealthManager.HP.CurrentHP).IsEqualApprox(92.5, 0.0001);
+			AssertThat(firstBullet.IsDespawning).IsTrue();
+
+			// 最后一次命中后已销毁；第三个目标即使同帧再次报告也不会受伤。
+			firstBullet.Hitbox.OnCollisionEntered(hurtboxes[2]);
+			AssertThat(enemies[2].HealthManager.HP.CurrentHP).IsEqualApprox(100.0, 0.0001);
+
+			await WaitForDeferredWork(tree);
+			AssertThat(arena.GetChildren().OfType<NormalBullet>().Count()).IsEqual(3);
+
+			// 下一颗子弹使用自己的账本，不继承上一颗的已命中数。
+			var secondBullet = SpawnPiercingBullet(arena, bulletScene);
+			secondBullet.Hitbox.OnCollisionEntered(hurtboxes[0]);
+			secondBullet.Hitbox.OnCollisionEntered(hurtboxes[1]);
+			secondBullet.Hitbox.OnCollisionEntered(hurtboxes[2]);
+
+			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(80.0, 0.0001);
+			AssertThat(enemies[1].HealthManager.HP.CurrentHP).IsEqualApprox(85.0, 0.0001);
+			AssertThat(enemies[2].HealthManager.HP.CurrentHP).IsEqualApprox(100.0, 0.0001);
+		}
+		finally
+		{
+			arena.Free();
+		}
+	}
+
+	[TestCase]
+	public async Task NormalBulletWithoutHitModifiers_StillDamagesSplitsAndDespawns()
+	{
+		var tree = (SceneTree)Engine.GetMainLoop();
+		var arena = new Node2D();
+		tree.Root.AddChild(arena);
+
+		try
+		{
+			var enemy = SpawnEnemies(arena, 1)[0];
+			var hurtbox = enemy.GetNode<EnemyHurtbox>("Hurtbox");
+			var bullet = GD.Load<PackedScene>(NormalBulletPath).Instantiate<NormalBullet>();
+			bullet.Position = new Vector2(0f, 500f);
+			arena.AddChild(bullet);
+
+			bullet.Hitbox.OnCollisionEntered(hurtbox);
+
+			AssertThat(enemy.HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
+			AssertThat(bullet.IsDespawning).IsTrue();
+
+			await WaitForDeferredWork(tree);
+			AssertThat(arena.GetChildren().OfType<NormalBullet>().Count()).IsEqual(3);
+		}
+		finally
+		{
+			arena.Free();
+		}
+	}
+
+	[TestCase]
+	public async Task BulletSplit_PassesBulletCountToEmitContext()
+	{
+		var tree = (SceneTree)Engine.GetMainLoop();
+		var arena = new Node2D();
+		tree.Root.AddChild(arena);
+
+		try
+		{
+			var prefab = GD.Load<PackedScene>(NormalBulletPath);
+			var recorder = new RecordingEmit();
+			var split = new BulletSplit(prefab, 3, 0.5f, true, recorder);
+			var bullet = prefab.Instantiate<NormalBullet>();
+			bullet.Position = new Vector2(12f, 34f);
+			arena.AddChild(bullet);
+			bullet.Velocity = new Vector2(400f, 0f);
+
+			split.OnCollisionEntered(bullet, bullet, arena);
+
+			AssertThat(bullet.IsDespawning).IsTrue();
+			// 物理回调期间不能入树：分裂弹的 Emit 延迟到帧末才调用。
+			AssertThat(recorder.Calls.Count).IsEqual(0);
+
+			await WaitForDeferredWork(tree);
+
+			// 一次 Emit 调用传入数量与基准状态，不在 BulletSplit 里逐发算方向。
+			AssertThat(recorder.Calls.Count).IsEqual(1);
+			var splitBulletInfo = recorder.Calls[0].BulletEmitInfo;
+			AssertThat(ReferenceEquals(splitBulletInfo.BulletPrefab, prefab)).IsTrue();
+			AssertThat(splitBulletInfo.SpeedScale).IsEqualApprox(0.5f, 0.001f);
+
+			var emitInfo = recorder.Calls[0].EmitInfo;
+			AssertThat(emitInfo is BulletSplitEmitInfo).IsTrue();
+			AssertThat(emitInfo.BulletCount).IsEqual(3);
+			AssertThat(ReferenceEquals(emitInfo.Parent, arena)).IsTrue();
+			AssertThat(emitInfo.Position.X).IsEqualApprox(12f, 0.001f);
+			AssertThat(emitInfo.Position.Y).IsEqualApprox(34f, 0.001f);
+			AssertThat(emitInfo.Speed).IsEqualApprox(400f, 0.01f);
+			AssertThat(emitInfo.Direction.X).IsEqualApprox(1f, 0.001f);
+			AssertThat(emitInfo.Direction.Y).IsEqualApprox(0f, 0.001f);
+			// 子弹没有外部容器，因此不继承原子弹自身的容器。
+			AssertThat(emitInfo.InheritedContainers.Length).IsEqual(0);
+		}
+		finally
+		{
+			arena.Free();
+		}
+	}
+
+	[TestCase]
+	public void NormalEmit_ControlsShapeFromBulletCount()
+	{
+		var tree = (SceneTree)Engine.GetMainLoop();
+		var parent = new Node2D();
+		tree.Root.AddChild(parent);
+
+		try
+		{
+			var prefab = GD.Load<PackedScene>(NormalBulletPath);
+			var bulletEmitInfo = new NormalBulletEmitInfo(prefab, 0.5f);
+			var emitInfo = new BulletSplitEmitInfo(
+				parent,
+				new Vector2(12f, 34f),
+				Vector2.Right,
+				400f,
+				Array.Empty<IModifierContainer>(),
+				3);
+
+			// 形状由 Emit 决定：NormalEmit 按 BulletCount 与自身张角生成对称扇形。
+			new NormalEmit(60f).OnEmit(bulletEmitInfo, emitInfo);
+
+			var bullets = parent.GetChildren().OfType<NormalBullet>().ToArray();
+			AssertThat(bullets.Length).IsEqual(3);
+			for (var i = 0; i < bullets.Length; i++)
+			{
+				// 400 × 0.5 = 200；方向绕 +X 轴 -30° / 0° / +30°。
+				var expectedDirection = Vector2.Right.Rotated(Mathf.DegToRad(-30f + 30f * i));
+				AssertThat(bullets[i].Velocity.X).IsEqualApprox(expectedDirection.X * 200f, 0.001f);
+				AssertThat(bullets[i].Velocity.Y).IsEqualApprox(expectedDirection.Y * 200f, 0.001f);
+				AssertThat(bullets[i].GlobalPosition.X).IsEqualApprox(12f, 0.001f);
+				AssertThat(bullets[i].GlobalPosition.Y).IsEqualApprox(34f, 0.001f);
+			}
+		}
+		finally
+		{
+			parent.Free();
+		}
+	}
+
+	[TestCase]
+	public void NormalEmit_AppliesGenericEmitContext_AndInheritsContainers()
+	{
+		var tree = (SceneTree)Engine.GetMainLoop();
+		var parent = new Node2D();
+		parent.Position = new Vector2(100f, 50f);
+		tree.Root.AddChild(parent);
+		var inherited = new ModifierContainer();
+
+		try
+		{
+			var prefab = GD.Load<PackedScene>(NormalBulletPath);
+			var bulletEmitInfo = new NormalBulletEmitInfo(prefab, 0.5f);
+			var emitInfo = new BulletSplitEmitInfo(
+				parent,
+				new Vector2(12f, 34f),
+				Vector2.Right,
+				400f,
+				[inherited]);
+
+			new NormalEmit().OnEmit(bulletEmitInfo, emitInfo);
+
+			var spawned = parent.GetChildren().OfType<NormalBullet>().Single();
+			// 400 × 0.5 = 200；位置用世界坐标，不随父节点偏移。
+			AssertThat(spawned.Velocity.X).IsEqualApprox(200f, 0.001f);
+			AssertThat(spawned.Velocity.Y).IsEqualApprox(0f, 0.001f);
+			AssertThat(spawned.GlobalPosition.X).IsEqualApprox(12f, 0.001f);
+			AssertThat(spawned.GlobalPosition.Y).IsEqualApprox(34f, 0.001f);
+			AssertThat(spawned.ModifierContainerSet.GetModifierContainers().Contains(inherited)).IsTrue();
+		}
+		finally
+		{
+			parent.Free();
+		}
+	}
+
+	static EnemyBase[] SpawnEnemies(Node arena, int count)
+	{
+		var scene = GD.Load<PackedScene>(EnemyPath);
+		var enemies = new EnemyBase[count];
+		for (var i = 0; i < count; i++)
+		{
+			enemies[i] = scene.Instantiate<EnemyBase>();
+			enemies[i].Position = new Vector2(i * 80f, 0f);
+			arena.AddChild(enemies[i]);
+		}
+
+		return enemies;
+	}
+
+	static NormalBullet SpawnPiercingBullet(Node arena, PackedScene bulletScene)
+	{
+		var bullet = bulletScene.Instantiate<NormalBullet>();
+		// 避开敌人受击盒，防止真实物理步进把测试生成的分裂弹提前命中销毁。
+		bullet.Position = new Vector2(0f, 500f);
+		arena.AddChild(bullet);
+		AddPreset(bullet.ModifierContainer, PiercePresetPath);
+		return bullet;
+	}
+
+	static async Task WaitForDeferredWork(SceneTree tree)
+	{
+		// ProcessFrame 在帧开始前发出；等到下一帧才能确保 QueueFree 与 CallDeferred 已处理。
+		await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+		await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+	}
+
+	static void AddPreset(ModifierContainer container, string path)
+	{
+		var preset = GD.Load<ModifierContainerConfig>(path)
+			?? throw new InvalidOperationException($"无法加载词条预设：{path}");
+		preset.AddRangeTo(container);
+	}
+
+	sealed class RecordingEmit : Emit
+	{
+		public List<(BulletEmitInfo BulletEmitInfo, EmitInfo EmitInfo)> Calls { get; } = new();
+
+		public override void OnEmit(BulletEmitInfo bulletEmitInfo, EmitInfo emitInfo)
+		{
+			Calls.Add((bulletEmitInfo, emitInfo));
+		}
+	}
+}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModifierContainerConfig" load_steps=4 format=3 uid="uid://90a6b7811d6d4"]
+
+[ext_resource type="Script" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" uid="uid://cnp26o34h0den" id="1_mods"]
+[ext_resource type="Script" path="res://Scripts/Modifiers/BulletSpeedUpConfig.cs" uid="uid://364164eefe964" id="2_speed"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("2_speed")
+metadata/_custom_type_script = "uid://364164eefe964"
+percent = 0.15
+
+[resource]
+script = ExtResource("1_mods")
+configs = Array[Object]([SubResource("Resource_speed")])
+metadata/_custom_type_script = "uid://cnp26o34h0den"

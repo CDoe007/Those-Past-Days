@@ -8,6 +8,7 @@ public partial class Player : CharacterBody2D, ICombatant
 
 	[Export] float jumpVelocity = 300f;
 	[Export] float moveSpeed = 200f;
+	[Export] float baseBulletSpeed = 500f;
 	[Export] ModifierContainerConfig? modsConfig;
 
 	#endregion
@@ -40,6 +41,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	public float MoveDirection => Input.GetAxis("RunLeft", "RunRight");
 	public float JumpVelocity => jumpVelocity;
 	public float MoveSpeed => moveSpeed;
+	public float BaseBulletSpeed => baseBulletSpeed;
 	public ModifierContainer ModifierContainer { get; init; }
 	public ModifierContainerSet ModifierContainerSet { get; init; }
 	public AttributeSet Attributes { get; init; }
@@ -61,6 +63,7 @@ public partial class Player : CharacterBody2D, ICombatant
 		// 先建战斗单位黑板：无敌开关与击退速度都由词条读写。
 		Attributes.AddValue(new Invincibility(false));
 		Attributes.AddValue(new KnockbackVelocity(Vector2.Zero));
+		Attributes.AddValue(new BulletSpeed(baseBulletSpeed));
 
 		modsConfig!.AddRangeTo(ModifierContainer);
 

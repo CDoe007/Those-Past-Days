@@ -26,6 +26,9 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	// Despawn 只允许执行一次：进入流程前先置位，重复调用直接返回。
 	bool despawning = false;
 
+	// 同一目标每颗子弹只结算一次：BulletHitbox 与其它碰撞路径可能先后报告同一个受击者。
+	readonly HashSet<ulong> hitTargetIds = new();
+
 	#endregion
 
 	#region 对外输出参数
@@ -123,6 +126,9 @@ public partial class NormalBullet : RigidBody2D, IModifierContainerNode, IBullet
 	public void OnHitSend(IHitReceiver receiver)
 	{
 		if (IsDespawning || receiver is not Node target || !IsInstanceValid(target))
+			return;
+
+		if (!hitTargetIds.Add(target.GetInstanceId()))
 			return;
 
 		var receiverPosition = GetReceiverPosition(receiver, target);
