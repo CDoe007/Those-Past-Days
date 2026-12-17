@@ -6,6 +6,6 @@
 public partial class BulletHitResponseConfig : ModifierConfig<BulletCollisionResponse>
 {
 
-    protected override BulletCollisionResponse CreateModifier()
+    public override BulletCollisionResponse CreateModifier()
         => new BulletHitResponse();
 }

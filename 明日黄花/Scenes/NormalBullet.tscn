@@ -3,11 +3,12 @@
 [ext_resource type="Script" uid="uid://cufh7xjoy6k2m" path="res://Scripts/Player/Bullet/NormalBullet.cs" id="1_ffi1c"]
 [ext_resource type="Script" uid="uid://cnp26o34h0den" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" id="2_xxbf8"]
 [ext_resource type="Script" uid="uid://o7fuqql3uwom" path="res://Scripts/Modifiers/BulletSplitConfig.cs" id="4_split"]
-[ext_resource type="Script" uid="uid://ca14imq7recc0" path="res://Scripts/Modifiers/BulletPierceConfig.cs" id="5_irxo7"]
 [ext_resource type="Script" uid="uid://08m2vukok4ok" path="res://Scripts/Player/Bullet/BulletHitbox.cs" id="5_pctrt"]
 [ext_resource type="PackedScene" uid="uid://baq3fhrl50x24" path="res://Scenes/SplitBullet.tscn" id="5_split"]
+[ext_resource type="Script" uid="uid://c2xevu33ejcos" path="res://Scripts/Modifiers/NormalBulletEmitInfoConfig.cs" id="6_4anbn"]
 [ext_resource type="Script" uid="uid://dtrrf0j1mucif" path="res://Scripts/Modifiers/BulletHitResponseConfig.cs" id="6_hitcfg"]
-[ext_resource type="Script" uid="uid://q1ez0jqdsw51f" path="res://Scripts/Modifiers/BulletHitCounterConfig.cs" id="7_hitcnt"]
+[ext_resource type="Script" uid="uid://bkrjnb2dj4n0d" path="res://Scripts/Modifiers/BulletHitCounterConfig.cs" id="7_hitcnt"]
+[ext_resource type="Script" uid="uid://cmt3ra1f65qc2" path="res://Scripts/Modifiers/NormalEmitConfig.cs" id="7_pkn3j"]
 
 [sub_resource type="Resource" id="Resource_hitcfg"]
 script = ExtResource("6_hitcfg")
@@ -17,18 +18,25 @@ metadata/_custom_type_script = "uid://dtrrf0j1mucif"
 script = ExtResource("7_hitcnt")
 metadata/_custom_type_script = "uid://q1ez0jqdsw51f"
 
-[sub_resource type="Resource" id="Resource_md6mh"]
-script = ExtResource("5_irxo7")
-metadata/_custom_type_script = "uid://ca14imq7recc0"
+[sub_resource type="Resource" id="Resource_yace3"]
+script = ExtResource("6_4anbn")
+bulletPrefab = ExtResource("5_split")
+metadata/_custom_type_script = "uid://c2xevu33ejcos"
 
-[sub_resource type="Resource" id="Resource_irxo7"]
+[sub_resource type="Resource" id="Resource_pkn3j"]
+script = ExtResource("7_pkn3j")
+metadata/_custom_type_script = "uid://cmt3ra1f65qc2"
+
+[sub_resource type="Resource" id="Resource_26oii"]
 script = ExtResource("4_split")
-splitBulletPrefab = ExtResource("5_split")
+count = 1
+emit = SubResource("Resource_pkn3j")
+bulletEmitInfo = SubResource("Resource_yace3")
 metadata/_custom_type_script = "uid://o7fuqql3uwom"
 
 [sub_resource type="Resource" id="Resource_ffi1c"]
 script = ExtResource("2_xxbf8")
-configs = Array[Object]([SubResource("Resource_hitcfg"), SubResource("Resource_hitcnt"), SubResource("Resource_md6mh"), SubResource("Resource_irxo7")])
+configs = Array[Object]([SubResource("Resource_hitcfg"), SubResource("Resource_hitcnt"), SubResource("Resource_26oii")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_8b2s5"]

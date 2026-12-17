@@ -5,6 +5,6 @@ public partial class HurtFlashConfig : ModifierConfig<AfterHurt>
 	[Export] float flashSeconds = 0.04f;
 	[Export] float restoreSeconds = 0.10f;
 
-	protected override AfterHurt CreateModifier()
+	public override AfterHurt CreateModifier()
 		=> new HurtFlash(flashColor, flashSeconds, restoreSeconds);
 }

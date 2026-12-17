@@ -22,8 +22,9 @@ color = Color(0.31, 0.38, 0.5, 1)
 polygon = PackedVector2Array(-356.5, -10, 356.5, -10, 356.5, 10, -356.5, 10)
 
 [node name="Player" parent="." unique_id=630755512 instance=ExtResource("1_r150o")]
+position = Vector2(-299, 118)
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1771105638]
 
 [node name="Enemy" parent="." unique_id=2007375145 instance=ExtResource("2_idj7w")]
-position = Vector2(286, 35)
+position = Vector2(-110, 115)

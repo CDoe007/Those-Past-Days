@@ -14,10 +14,10 @@ public class BulletModifierRuntimeTest
 {
 	const string PlayerPath = "res://Scenes/Player.tscn";
 	const string NormalBulletPath = "res://Scenes/NormalBullet.tscn";
+	const string SplitBulletPath = "res://Scenes/SplitBullet.tscn";
 	const string EnemyPath = "res://Scenes/Enemy.tscn";
 	const string GalePresetPath = "res://Assets/Modifiers/Gale.tres";
 	const string HeavyPresetPath = "res://Assets/Modifiers/Heavy.tres";
-	const string PiercePresetPath = "res://Assets/Modifiers/Pierce.tres";
 	const string KnockbackPresetPath = "res://Assets/Modifiers/Knockback.tres";
 
 	[TestCase]
@@ -64,7 +64,7 @@ public class BulletModifierRuntimeTest
 	}
 
 	[TestCase]
-	public async Task Pierce_DamagesTwoTargets_ThenStopsBeforeThird_AndSplitsOnceOnFinalHit()
+	public async Task Pierce_DamagesTwoTargets_ThenStopsBeforeThird_AndSplitsOnce()
 	{
 		var tree = (SceneTree)Engine.GetMainLoop();
 		var arena = new Node2D();
@@ -75,8 +75,9 @@ public class BulletModifierRuntimeTest
 			var enemies = SpawnEnemies(arena, 3);
 			var hurtboxes = enemies.Select(enemy => enemy.GetNode<EnemyHurtbox>("Hurtbox")).ToArray();
 			var bulletScene = GD.Load<PackedScene>(NormalBulletPath);
+			var splitBulletPrefab = GD.Load<PackedScene>(SplitBulletPath);
 
-			var firstBullet = SpawnPiercingBullet(arena, bulletScene);
+			var firstBullet = SpawnPiercingBullet(arena, bulletScene, splitBulletPrefab);
 			firstBullet.Hitbox.OnCollisionEntered(hurtboxes[0]);
 			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
 			AssertThat(firstBullet.IsDespawning).IsFalse();
@@ -97,10 +98,11 @@ public class BulletModifierRuntimeTest
 			AssertThat(arena.GetChildren().OfType<NormalBullet>().Count()).IsEqual(3);
 
 			// 下一颗子弹使用自己的账本，不继承上一颗的已命中数。
-			var secondBullet = SpawnPiercingBullet(arena, bulletScene);
+			var secondBullet = SpawnPiercingBullet(arena, bulletScene, splitBulletPrefab);
 			secondBullet.Hitbox.OnCollisionEntered(hurtboxes[0]);
 			secondBullet.Hitbox.OnCollisionEntered(hurtboxes[1]);
 			secondBullet.Hitbox.OnCollisionEntered(hurtboxes[2]);
+			await WaitForDeferredWork(tree);
 
 			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(80.0, 0.0001);
 			AssertThat(enemies[1].HealthManager.HP.CurrentHP).IsEqualApprox(85.0, 0.0001);
@@ -127,6 +129,11 @@ public class BulletModifierRuntimeTest
 			bullet.Position = new Vector2(0f, 500f);
 			arena.AddChild(bullet);
 
+			// 去掉宿主默认的命中词条，验证没有 BulletHit 词条时的默认命中销毁与分裂。
+			foreach (var hit in bullet.ModifierContainer.GetComponents<BulletHit>().ToArray())
+				bullet.ModifierContainer.RemoveModifier<BulletHit>(hit);
+			ReplaceSplit(bullet, GD.Load<PackedScene>(SplitBulletPath), count: 3, speedScale: 1f);
+
 			bullet.Hitbox.OnCollisionEntered(hurtbox);
 
 			AssertThat(enemy.HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
@@ -151,16 +158,18 @@ public class BulletModifierRuntimeTest
 		try
 		{
 			var prefab = GD.Load<PackedScene>(NormalBulletPath);
+			var splitBulletPrefab = GD.Load<PackedScene>(SplitBulletPath);
 			var recorder = new RecordingEmit();
-			var split = new BulletSplit(prefab, 3, 0.5f, recorder);
+			var split = new BulletSplit(3, recorder, new NormalBulletEmitInfo(splitBulletPrefab, 0.5f));
 			var bullet = prefab.Instantiate<NormalBullet>();
 			bullet.Position = new Vector2(12f, 34f);
 			arena.AddChild(bullet);
 			bullet.Velocity = new Vector2(400f, 0f);
 
 			split.OnCollisionEntered(bullet, bullet, arena);
+			// 同一枚子弹只安排一次分裂。
+			split.OnCollisionEntered(bullet, bullet, arena);
 
-			AssertThat(bullet.IsDespawning).IsTrue();
 			// 物理回调期间不能入树：分裂弹的 Emit 延迟到帧末才调用。
 			AssertThat(recorder.Calls.Count).IsEqual(0);
 
@@ -169,7 +178,7 @@ public class BulletModifierRuntimeTest
 			// 一次 Emit 调用传入数量与基准状态，不在 BulletSplit 里逐发算方向。
 			AssertThat(recorder.Calls.Count).IsEqual(1);
 			var splitBulletInfo = recorder.Calls[0].BulletEmitInfo;
-			AssertThat(ReferenceEquals(splitBulletInfo.BulletPrefab, prefab)).IsTrue();
+			AssertThat(ReferenceEquals(splitBulletInfo.BulletPrefab, splitBulletPrefab)).IsTrue();
 			AssertThat(splitBulletInfo.SpeedScale).IsEqualApprox(0.5f, 0.001f);
 
 			var emitInfo = recorder.Calls[0].EmitInfo;
@@ -178,9 +187,8 @@ public class BulletModifierRuntimeTest
 			AssertThat(ReferenceEquals(emitInfo.Parent, arena)).IsTrue();
 			AssertThat(emitInfo.Position.X).IsEqualApprox(12f, 0.001f);
 			AssertThat(emitInfo.Position.Y).IsEqualApprox(34f, 0.001f);
-			AssertThat(emitInfo.Speed).IsEqualApprox(400f, 0.01f);
-			AssertThat(emitInfo.Direction.X).IsEqualApprox(1f, 0.001f);
-			AssertThat(emitInfo.Direction.Y).IsEqualApprox(0f, 0.001f);
+			AssertThat(emitInfo.Speed.X).IsEqualApprox(400f, 0.01f);
+			AssertThat(emitInfo.Speed.Y).IsEqualApprox(0f, 0.01f);
 			// 子弹没有外部容器，因此不继承原子弹自身的容器。
 			AssertThat(emitInfo.InheritedContainers.Length).IsEqual(0);
 		}
@@ -204,8 +212,7 @@ public class BulletModifierRuntimeTest
 			var emitInfo = new BulletSplitEmitInfo(
 				parent,
 				new Vector2(12f, 34f),
-				Vector2.Right,
-				400f,
+				new Vector2(400f, 0f),
 				Array.Empty<IModifierContainer>(),
 				3);
 
@@ -246,8 +253,7 @@ public class BulletModifierRuntimeTest
 			var emitInfo = new BulletSplitEmitInfo(
 				parent,
 				new Vector2(12f, 34f),
-				Vector2.Right,
-				400f,
+				new Vector2(400f, 0f),
 				[inherited]);
 
 			new NormalEmit().OnEmit(bulletEmitInfo, emitInfo);
@@ -280,14 +286,25 @@ public class BulletModifierRuntimeTest
 		return enemies;
 	}
 
-	static NormalBullet SpawnPiercingBullet(Node arena, PackedScene bulletScene)
+	static NormalBullet SpawnPiercingBullet(Node arena, PackedScene bulletScene, PackedScene splitBulletPrefab)
 	{
 		var bullet = bulletScene.Instantiate<NormalBullet>();
 		// 避开敌人受击盒，防止真实物理步进把测试生成的分裂弹提前命中销毁。
 		bullet.Position = new Vector2(0f, 500f);
 		arena.AddChild(bullet);
-		AddPreset(bullet.ModifierContainer, PiercePresetPath);
+		// 宿主场景已带一份 BulletHitCounter，这里只补穿透比较，避免重复计数。
+		bullet.ModifierContainer.AddModifier<BulletHit>(new BulletPierce(2, 0.25f));
+		ReplaceSplit(bullet, splitBulletPrefab, count: 3, speedScale: 1f);
 		return bullet;
+	}
+
+	static void ReplaceSplit(NormalBullet bullet, PackedScene splitBulletPrefab, int count, float speedScale)
+	{
+		foreach (var existing in bullet.ModifierContainer.GetComponents<BulletCollisionResponse>().OfType<BulletSplit>().ToArray())
+			bullet.ModifierContainer.RemoveModifier<BulletCollisionResponse>(existing);
+
+		bullet.ModifierContainer.AddModifier<BulletCollisionResponse>(
+			new BulletSplit(count, new NormalEmit(60f), new NormalBulletEmitInfo(splitBulletPrefab, speedScale)));
 	}
 
 	static async Task WaitForDeferredWork(SceneTree tree)

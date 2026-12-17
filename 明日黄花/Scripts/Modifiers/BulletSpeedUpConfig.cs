@@ -5,7 +5,7 @@ public partial class BulletSpeedUpConfig : ModifierConfig<ModifierCalculate<Bull
 {
 	[Export] float percent = 0.15f;
 
-	protected override ModifierCalculate<BulletSpeed> CreateModifier()
+	public override ModifierCalculate<BulletSpeed> CreateModifier()
 	{
 		return new BulletSpeedUp(percent);
 	}

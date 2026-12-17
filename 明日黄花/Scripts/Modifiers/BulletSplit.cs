@@ -2,18 +2,10 @@
 /// 子弹命中物体后分裂成多枚子弹。
 /// 分裂本身只负责命中判定并传入子弹数量；具体形状、实例化、弹速倍率、容器继承和入树统一交给 <see cref="Emit"/>。
 /// </summary>
-public class BulletSplit(
-	PackedScene? splitBulletPrefab,
-	int count,
-	float speedScale,
-	Emit? emit = null) : BulletCollisionResponse
+public class BulletSplit(int count, Emit emit, BulletEmitInfo bulletEmitInfo) : BulletCollisionResponse
 {
-	// 同一枚子弹只分裂一次，避免同帧多次碰撞重复生成分裂子弹。
+	// 同一枚子弹只分裂一次，避免多次碰撞重复生成分裂子弹。
 	bool split;
-
-	readonly Emit emitter = emit ?? new NormalEmit();
-
-	readonly BulletEmitInfo? bulletEmitInfo = splitBulletPrefab is null ? null : new NormalBulletEmitInfo(splitBulletPrefab, speedScale);
 
 	public override void OnCollisionEntered(IBullet bullet, Node self, Node node)
 	{
@@ -22,7 +14,7 @@ public class BulletSplit(
 
 		split = true;
 
-		if (bullet is not Node sourceNode || bulletEmitInfo is null)
+		if (bullet is not Node sourceNode)
 			return;
 
 		var parent = sourceNode.GetParent();
@@ -42,11 +34,9 @@ public class BulletSplit(
 
 	void Spawn(Node parent, Vector2 position, Vector2 velocity, IModifierContainer[] inheritedContainers)
 	{
-		if (!GodotObject.IsInstanceValid(parent) || bulletEmitInfo is null)
+		if (!GodotObject.IsInstanceValid(parent))
 			return;
 
-		var direction = velocity.IsZeroApprox() ? Vector2.Right : velocity.Normalized();
-
-		emitter.OnEmit(bulletEmitInfo, new BulletSplitEmitInfo(parent, position, direction, velocity.Length(), inheritedContainers, Math.Max(count, 0)));
+		emit.OnEmit(bulletEmitInfo, new BulletSplitEmitInfo(parent, position, velocity, inheritedContainers, Math.Max(count, 0)));
 	}
 }

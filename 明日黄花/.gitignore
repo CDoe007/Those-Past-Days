@@ -42,6 +42,8 @@ desktop.ini
 
 .runsettings
 
+.VSCodeCounter
+
 reports/
 
 # ---------- gdUnit4 VSTest 适配器生成物 ----------

@@ -7,11 +7,8 @@ public abstract record EmitInfo(Node Parent)
     /// <summary>子弹在世界坐标中的出生位置。</summary>
     public abstract Vector2 Position { get; }
 
-    /// <summary>子弹的发射方向（单位向量）。</summary>
-    public abstract Vector2 Direction { get; }
-
-    /// <summary>发射前的基准弹速；弹种基准倍率由 <see cref="BulletEmitInfo.SpeedScale"/> 承担。</summary>
-    public abstract float Speed { get; }
+    /// <summary>发射前的速度向量（方向 × 速率）；弹种基准倍率由 <see cref="BulletEmitInfo.SpeedScale"/> 承担。</summary>
+    public abstract Vector2 Speed { get; }
 
     /// <summary>子弹入树前需要继承的词条容器（例如玩家容器）。</summary>
     public abstract IModifierContainer[] InheritedContainers { get; }

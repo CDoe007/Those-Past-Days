@@ -1,13 +1,12 @@
 [GlobalClass]
 public partial class BulletSplitConfig : ModifierConfig<BulletCollisionResponse>
 {
-	[Export] PackedScene? splitBulletPrefab;
 	[Export] int count = 3;
-	[Export] float spreadAngleDegrees = 60f;
-	[Export] float speedScale = 1f;
+	[Export] ModifierConfigBase emit = null!;
+	[Export] ModifierConfigBase bulletEmitInfo = null!;
 
-	protected override BulletCollisionResponse CreateModifier()
+	public override BulletCollisionResponse CreateModifier()
 	{
-		return new BulletSplit(splitBulletPrefab, count, speedScale, new NormalEmit(spreadAngleDegrees));
+		return new BulletSplit(count, ((ModifierConfig<Emit>)emit).CreateModifier(), ((ModifierConfig<BulletEmitInfo>)bulletEmitInfo).CreateModifier());
 	}
 }

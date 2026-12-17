@@ -1,8 +1,5 @@
 public class NormalEmit(float spreadAngleDegrees = 60f) : Emit
 {
-	/// <summary>多发射击时对称扇形的总张角；子弹数量为 1 时不生效。</summary>
-	public float SpreadAngleDegrees => spreadAngleDegrees;
-
 	public override void OnEmit(BulletEmitInfo bulletEmitInfo, EmitInfo emitInfo)
 	{
 		var prefab = bulletEmitInfo.BulletPrefab;
@@ -22,18 +19,17 @@ public class NormalEmit(float spreadAngleDegrees = 60f) : Emit
 		for (var i = 0; i < bulletCount; i++)
 		{
 			var angle = Mathf.DegToRad(startAngle + angleStep * i);
-			SpawnBullet(prefab, bulletEmitInfo, emitInfo, emitInfo.Direction.Rotated(angle));
+			SpawnBullet(prefab, bulletEmitInfo, emitInfo, emitInfo.Speed.Rotated(angle));
 		}
 	}
 
-	void SpawnBullet(PackedScene prefab, BulletEmitInfo bulletEmitInfo, EmitInfo emitInfo, Vector2 direction)
+	void SpawnBullet(PackedScene prefab, BulletEmitInfo bulletEmitInfo, EmitInfo emitInfo, Vector2 speed)
 	{
 		var bullet = prefab.Instantiate<IBullet>();
 
-		bullet.Velocity = direction * emitInfo.Speed * bulletEmitInfo.SpeedScale;
+		bullet.Velocity = speed * bulletEmitInfo.SpeedScale;
 
 		if (bullet is IModifierContainerNode node)
-		{
 			foreach (var container in emitInfo.InheritedContainers)
 			{
 				if (node.ModifierContainerSet.GetModifierContainers().Contains(container))
@@ -41,7 +37,6 @@ public class NormalEmit(float spreadAngleDegrees = 60f) : Emit
 
 				node.ModifierContainerSet.AddModifierContainer(container);
 			}
-		}
 
 		emitInfo.Parent.AddChild((Node)bullet);
 		bullet.GlobalPosition = emitInfo.Position;

@@ -5,7 +5,7 @@ public partial class KnockbackUpConfig : ModifierConfig<ModifierCalculate<Knockb
 {
 	[Export] float amount = 180f;
 
-	protected override ModifierCalculate<Knockback> CreateModifier()
+	public override ModifierCalculate<Knockback> CreateModifier()
 	{
 		return new KnockbackUp(amount);
 	}
