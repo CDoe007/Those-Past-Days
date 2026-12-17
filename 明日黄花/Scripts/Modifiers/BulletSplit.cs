@@ -6,7 +6,6 @@ public class BulletSplit(
 	PackedScene? splitBulletPrefab,
 	int count,
 	float speedScale,
-	bool despawnOnSplit,
 	Emit? emit = null) : BulletCollisionResponse
 {
 	// 同一枚子弹只分裂一次，避免同帧多次碰撞重复生成分裂子弹。
@@ -19,10 +18,6 @@ public class BulletSplit(
 	public override void OnCollisionEntered(IBullet bullet, Node self, Node node)
 	{
 		if (split)
-			return;
-
-		// 命中派发先于分裂执行；若命中词条让子弹继续飞行（例如穿透），本次不能截停并分裂。
-		if (self is BulletHitbox && node is Hurtbox && !bullet.IsDespawning)
 			return;
 
 		split = true;
@@ -43,9 +38,6 @@ public class BulletSplit(
 
 		// 物理查询回调期间不能新增物理节点，延迟到本帧末尾再生成分裂子弹。
 		Callable.From(() => Spawn(parent, position, velocity, inheritedContainers)).CallDeferred();
-
-		if (despawnOnSplit)
-			bullet.Despawn(DespawnReason.Hit);
 	}
 
 	void Spawn(Node parent, Vector2 position, Vector2 velocity, IModifierContainer[] inheritedContainers)

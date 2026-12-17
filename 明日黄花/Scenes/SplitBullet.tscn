@@ -15,7 +15,6 @@ configs = Array[Object]([SubResource("Resource_hitcfg")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_split"]
-radius = 20.0
 
 [node name="SplitBullet" type="RigidBody2D" unique_id=1096398646]
 collision_layer = 2048

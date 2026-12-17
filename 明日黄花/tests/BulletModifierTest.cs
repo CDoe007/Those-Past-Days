@@ -52,35 +52,71 @@ public class BulletModifierTest
 	}
 
 	[TestCase]
-	public void Pierce_UsesPerSequenceLedger_AndDespawnsAfterLastAllowedHit()
+	public void HitCounter_CountsHitsPerBullet_AndRunsBeforePierceCompare()
 	{
-		var bullet = new FakeBullet();
+		var counter = new BulletHitCounter();
 		var pierce = new BulletPierce(2, 0.25f);
-		var otherPierce = new BulletPierce(1, 0.5f);
+		var bullet = new FakeBullet();
+		var otherBullet = new FakeBullet();
 		var damage = new DamageInfo(10f, Vector2.Zero, Vector2.Right, bullet);
 
+		AssertThat(counter.Priority < pierce.Priority).IsTrue();
+		AssertThat(bullet.Attributes.Contains<BulletHitCount>()).IsFalse();
+
+		counter.OnHit(bullet, null!, ref damage);
+		counter.OnHit(bullet, null!, ref damage);
+
+		AssertThat(bullet.Attributes.GetValue<BulletHitCount>().BaseValue.Count).IsEqual(2);
+		// 计数写在每颗子弹自己的黑板里，新子弹从零开始。
+		AssertThat(otherBullet.Attributes.Contains<BulletHitCount>()).IsFalse();
+	}
+
+	[TestCase]
+	public void Pierce_ComparesHitCount_AndDespawnsAfterLastAllowedHit()
+	{
+		var counter = new BulletHitCounter();
+		var pierce = new BulletPierce(2, 0.25f);
+		var otherPierce = new BulletPierce(1, 0.5f);
+		var bullet = new FakeBullet();
+		var damage = new DamageInfo(10f, Vector2.Zero, Vector2.Right, bullet);
+		counter.OnHit(bullet, null!, ref damage);
 		pierce.OnHit(bullet, null!, ref damage);
 
+		// 第一次命中不衰减，也未到上限。
 		AssertThat(damage.Amount).IsEqualApprox(10f, 0.001f);
 		AssertThat(bullet.IsDespawning).IsFalse();
 
 		damage = new DamageInfo(10f, Vector2.Zero, Vector2.Right, bullet);
+		counter.OnHit(bullet, null!, ref damage);
 		pierce.OnHit(bullet, null!, ref damage);
 
 		AssertThat(damage.Amount).IsEqualApprox(7.5f, 0.001f);
 		AssertThat(bullet.IsDespawning).IsTrue();
-		AssertThat(bullet.Attributes.GetValue<PierceLedger>().BaseValue.Used[pierce.Sequence]).IsEqual(2);
+		AssertThat(bullet.Attributes.GetValue<BulletHitCount>().BaseValue.Count).IsEqual(2);
 
-		// 另一条穿透词条有独立账本；换一颗子弹后从零开始。
+		// 换一颗子弹后从零开始；穿透次数为 1 时首击不衰减但立即销毁。
 		var freshBullet = new FakeBullet();
 		var otherDamage = new DamageInfo(10f, Vector2.Zero, Vector2.Right, freshBullet);
+		counter.OnHit(freshBullet, null!, ref otherDamage);
 		otherPierce.OnHit(freshBullet, null!, ref otherDamage);
 
-		// 衰减从第二次命中开始，所以只允许命中一次的词条首击不衰减。
 		AssertThat(otherDamage.Amount).IsEqualApprox(10f, 0.001f);
 		AssertThat(freshBullet.IsDespawning).IsTrue();
-		AssertThat(freshBullet.Attributes.GetValue<PierceLedger>().BaseValue.Used[otherPierce.Sequence]).IsEqual(1);
-		AssertThat(freshBullet.Attributes.GetValue<PierceLedger>().BaseValue.Used.ContainsKey(pierce.Sequence)).IsFalse();
+		AssertThat(freshBullet.Attributes.GetValue<BulletHitCount>().BaseValue.Count).IsEqual(1);
+	}
+
+	[TestCase]
+	public void Pierce_WithoutHitCounter_DoesNothing()
+	{
+		var bullet = new FakeBullet();
+		var pierce = new BulletPierce(1, 0.25f);
+		var damage = new DamageInfo(10f, Vector2.Zero, Vector2.Right, bullet);
+
+		pierce.OnHit(bullet, null!, ref damage);
+
+		// 与 BulletLifetimeCompare 单独挂载不超时同理：没有计数词条写黑板时比较词条无从判断。
+		AssertThat(damage.Amount).IsEqualApprox(10f, 0.001f);
+		AssertThat(bullet.IsDespawning).IsFalse();
 	}
 
 	sealed class TestContainerNode : IModifierContainerNode

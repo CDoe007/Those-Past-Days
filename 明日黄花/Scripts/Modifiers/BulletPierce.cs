@@ -1,5 +1,6 @@
 /// <summary>
-/// 穿透词条：按子弹黑板的账本限制总命中数，并让每次后续命中按比例衰减伤害。
+/// 穿透词条（比较侧）：读取命中计数词条写入的总命中数，与本词条配置的穿透次数比较；
+/// 后续命中按比例衰减伤害，达到上限时在本次命中结算后销毁。
 /// 次数耗尽时在本次命中结算后销毁，后续目标由宿主的 <see cref="IBullet.IsDespawning"/> 检查拦截。
 /// </summary>
 public class BulletPierce(int pierceCount, float damageDecayPerHit) : BulletHit
@@ -13,24 +14,21 @@ public class BulletPierce(int pierceCount, float damageDecayPerHit) : BulletHit
 
 	public override void OnHit(IBullet bullet, Node target, ref DamageInfo damage)
 	{
-		var attributes = bullet.Attributes;
-		if (!attributes.TryGetValue<PierceLedger>(out var ledger))
-			ledger = attributes.AddValue(new PierceLedger());
-
-		var used = ledger.BaseValue.Used.GetValueOrDefault(Sequence);
-		if (used >= pierceCount)
+		if (!bullet.Attributes.TryGetValue<BulletHitCount>(out var hitCount))
 			return;
 
+		var count = hitCount.BaseValue.Count;
+		if (count <= 0)
+			return;
+
+		// 第 1 次命中不衰减，第 n 次命中乘 (1 - damageDecayPerHit)^(n - 1)。
 		damage = damage with
 		{
-			Amount = damage.Amount * Mathf.Pow(1f - damageDecayPerHit, used),
+			Amount = damage.Amount * Mathf.Pow(1f - damageDecayPerHit, count - 1),
 		};
 
-		used++;
-		ledger.BaseValue.Used[Sequence] = used;
-
 		// 本次命中仍要交付，从下一个目标开始由 IsDespawning 拦截。
-		if (used >= pierceCount)
+		if (count >= pierceCount)
 			bullet.Despawn(DespawnReason.Hit);
 	}
 }

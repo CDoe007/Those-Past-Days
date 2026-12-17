@@ -1,8 +1,8 @@
 /// <summary>
-/// 子弹存在时间计时词条：每帧把 delta 累加进子弹黑板，只负责计时，
+/// 子弹存续时间计时词条：每帧把 delta 累加进子弹黑板，只负责累计已存续时间，
 /// 不读取寿命上限，也不决定何时销毁。
 /// </summary>
-public class BulletLifetimeTimer : BulletUpdate
+public class BulletElapsedTimeTimer : BulletUpdate
 {
 	// 比较词条依赖本帧累加后的时间：同一帧先计时、后比较。
 	public override int Priority => -1;

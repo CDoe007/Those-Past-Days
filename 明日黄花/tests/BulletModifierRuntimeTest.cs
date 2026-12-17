@@ -152,7 +152,7 @@ public class BulletModifierRuntimeTest
 		{
 			var prefab = GD.Load<PackedScene>(NormalBulletPath);
 			var recorder = new RecordingEmit();
-			var split = new BulletSplit(prefab, 3, 0.5f, true, recorder);
+			var split = new BulletSplit(prefab, 3, 0.5f, recorder);
 			var bullet = prefab.Instantiate<NormalBullet>();
 			bullet.Position = new Vector2(12f, 34f);
 			arena.AddChild(bullet);
