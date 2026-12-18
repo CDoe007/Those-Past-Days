@@ -4,7 +4,6 @@ public partial class Attack : PlayerStateBase
 
 	public override void Enter()
 	{
-		base.Enter();
 		Emit();
 	}
 

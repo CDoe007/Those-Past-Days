@@ -232,7 +232,7 @@ public partial class StateMachine<TState, TTrigger> : Node where TState : notnul
         public void Add(TState key, IState<TState, TTrigger> value)
         {
             StateDictionary.Add(key, value);
-            var config = StateMachine.Configure(key).OnEntry(() => this[key].Enter()).OnEntry(t => this[key].Enter(new Transition(t))).OnExit(() => this[key].Exit()).OnExit(t => this[key].Exit(new Transition(t)));
+            var config = StateMachine.Configure(key).OnEntry(t => this[key].Enter(new Transition(t))).OnExit(t => this[key].Exit(new Transition(t)));
         }
 
         public bool ContainsKey(TState key) => StateDictionary.ContainsKey(key);

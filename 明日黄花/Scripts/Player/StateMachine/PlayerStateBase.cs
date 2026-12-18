@@ -21,13 +21,17 @@ public abstract partial class PlayerStateBase : Node, IState<PlayerState, Player
     }
 
     public virtual void Enter(StateMachine<PlayerState, PlayerTrigger>.Transition transition)
-    { }
+    {
+        Enter();
+    }
 
     public virtual void Enter()
     { }
 
     public virtual void Exit(StateMachine<PlayerState, PlayerTrigger>.Transition transition)
-    { }
+    {
+        Exit();
+    }
 
     public virtual void Exit()
     { }
