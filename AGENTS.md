@@ -70,6 +70,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 - **跨钩子顺序不可调**：同一钩子内靠 `Priority` 定序，不同钩子之间的先后就是宿主的派发顺序（见下面的战斗管线）。
 - **遍历与修改**：`GetComponents<T>()` 返回内部集合视图；`GetModifiers<T>()` 无论有没有 `ModifierRule<T>` 都只返回惰性序列（规则也是惰性串联），不会自动 `ToArray()`。遍历中可能增删同桶词条时由调用方先 `ToArray()` 快照（`EnemyBase` / `Player` 的 `CombatUpdate` 遍历、`Die`、`OnHitSend` 的 `BulletHit` 遍历与 `ModifierContainer.ClearModifiers()` 都如此）；不要反向修改返回集合。
 - **容器集**：`ModifierContainerSet` 把多个容器合成一个视图并按 `Sequence` 去重；`IModifierContainerNode.AddChild(other)` 让宿主看见别的容器——子弹靠它继承玩家容器，`AttributeSet` 靠它看见宿主的词条。`ModifierRule<T>` 能在 `GetModifiers<T>` 时过滤 / 重排结果。
+- **规则查询上下文**：`GetModifiers<T>()` 等价于 `GetModifiers<T>(null)`；带 `context` 的重载会原样传给 `ModifierRule<T>.GetRelatedModifiers(modifiers, container, context)`，不传时走两参数重载。核心不解释 `context` 的类型；`BulletCollisionContext` 目前由 `BulletHitbox` 的受击盒碰撞查询传入。规则必须挂在 `ModifierRule<T>` 桶（配置类型为 `ModifierConfig<ModifierRule<T>>`）。
 - **属性黑板**：`AttributeSet` 是按类型索引的 `Dictionary<Type, object>`，每个维度一个 `AttributeInfo<T>`；`AddValue<T>` 同类型只能调一次，可能缺失时用 `GetOrAddValue<T>(value)` / `SetValue<T>(value)`。修饰词条继承 `ModifierCalculate<T>`，用 `AttributeInfo<T>.AddModifierCalculate` 挂载，`CurrentValue` 才带修饰；计数 / 进度这类只读值读 `BaseValue`。
 - 属性链是级联的：`AttributeInfo<T>` → `AttributeSet` → 宿主（`Player` / `EnemyBase` / `NormalBullet` 都在构造函数里 `((IModifierContainerNode)Attributes).AddChild(this)`），所以挂在宿主容器上的 `ModifierCalculate<T>` 也会作用于全部属性。
 
@@ -87,7 +88,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 | --- | --- | --- |
 | `BulletInit.OnInit` | `NormalBullet._Ready` 末尾（场景词条注入之后） | 出生时的一次性配置 |
 | `BulletUpdate.OnUpdate` | `NormalBullet._PhysicsProcess`（`IsDespawning` 早退之后） | 每物理帧；`BulletElapsedTimeTimer`（`Priority = -1`，累加 `BulletElapsedTime`）先于 `BulletLifetimeCompare`（默认 `Priority`，到点 `Despawn(Lifetime)`） |
-| `BulletCollisionResponse` | 子弹 `BodyEntered` / `BodyExited` + `BulletHitbox` 的 `BodyEntered` / `AreaEntered`（退出走对应的 `*Exited`）；`_PhysicsProcess` 里对 `GetCollidingBodies()` 派发 `OnCollisionUpdate` | 管"弹体怎么动"：`BulletHitResponse` 派发命中，`BulletSplit` 分裂，`BulletDespawnOnCollision` 撞墙消失 |
+| `BulletCollisionResponse` | 子弹 `BodyEntered` / `BodyExited` + `BulletHitbox` 的 `BodyEntered` / `AreaEntered`（退出走对应的 `*Exited`）；`_PhysicsProcess` 里对 `GetCollidingBodies()` 派发 `OnCollisionUpdate` | 管"弹体怎么动"：`BulletHitResponse` 派发命中，`BulletSplit` 分裂，`BulletDespawnOnCollision` 撞墙消失（受击盒命中且穿透可用时可被兼容规则过滤） |
 | `BulletHit.OnHit` | `NormalBullet.OnHitSend` 入口先按目标实例去重，再在伤害落地前按 `Priority → Sequence` 快照后遍历（不短路） | 管"打成什么结果"：用 `ref DamageInfo` 改写伤害；需要弹体消失时自己调 `IBullet.Despawn` |
 | `BulletDespawn.OnDespawn` | `IBullet.Despawn(reason)` 里、`QueueFree` 前 | 超时 / 命中 / 主动销毁都会走到；`reason` 区分 `Lifetime` / `Hit` / `OutOfScreen` / `Manual` |
 | `BulletEmitInfo` + `EmitInfo` + `Emit` | 发射时（见下） | `BulletEmitInfo` 给预制体与弹种弹速倍率 `SpeedScale`；`EmitInfo` 提供位置、速度向量（方向 × 速率）、待继承容器与 `BulletCount`；`Emit` 决定形状并负责实例化与摆放 |
@@ -95,6 +96,8 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 `NormalBullet._Ready` 在 `modConfigs` 注入后检查容器里有没有 `BulletHitResponse`，没有就补一份 `BulletHitResponseConfig`；`BulletHitResponse.Priority` 在代码里写死为 -100，保证先结算伤害再分裂 / 销毁，**不要在场景里配 `priority`**（`BulletHitResponseConfig` 没有这个导出字段，改了不生效）。`OnHitSend` 用每颗子弹自己的 `HashSet<ulong>` 记录已处理的受击者实例，重复报告不会再次扣血、击退或消耗穿透次数。`BulletHit` 桶为空时命中默认不穿透（`OnHitSend` 末尾 `Despawn(Hit)`）。穿透采用与寿命相同的「计数 / 比较分离」：`BulletHitCounter`（`Priority = -1`）先把本次命中写入每颗子弹自己的 `BulletHitCount`，`BulletPierce`（默认 `Priority`）再读该计数与 `pierceCount` 比较、按 `(1 - damageDecayPerHit)^(count - 1)` 衰减伤害，`count >= pierceCount` 时在本次命中交付后 `Despawn(Hit)`。两者必须成对挂载（预设 `Assets/Modifiers/Pierce.tres` 同时包含两份配置）。
 
 `BulletSplit` 不再自己实例化预制体，也不计算扇形方向：同一枚子弹只分裂一次（首次碰撞回调时把原子弹的位置、速度向量、外部容器与数量快照下来，延迟到帧末发射）；它不判断子弹是否仍在飞行，也不负责销毁原子弹。分裂时以 `BulletSplitEmitInfo(..., bulletCount)` 调用一次所持 `Emit.OnEmit`；`count`、`Emit` 与 `BulletEmitInfo` 由 `BulletSplitConfig` 的 `count`、`emit`、`bulletEmitInfo` 字段组合注入，形状由 `Emit` 决定。
+
+`BulletDespawnOnCollisionConfig.AddTo` 除添加 `BulletDespawnOnCollision` 外，还会在同一容器自动加入 `BulletPierceDespawnOnCollisionRule`（`ModifierRule<BulletCollisionResponse>` 桶）。`BulletHitbox` 的碰撞响应查询通过 `GetModifiers<BulletCollisionResponse>(new BulletCollisionContext(Bullet, this, node))` 传入上下文；规则只有在本次为受击盒命中且容器集里同时存在 `BulletPierce` 与 `BulletHitCounter` 时过滤 `BulletDespawnOnCollision`，由穿透在次数用尽时 `Despawn(Hit)`；`NormalBullet` 的墙体 `BodyEntered` 查询不带上下文，仍由 `BulletDespawnOnCollision` 销毁。无可用穿透时规则不改变原行为；直接 `AddModifier<BulletCollisionResponse>(new BulletDespawnOnCollision())` 不会自动加规则。
 
 ### 发射链（`Emit`）
 
@@ -136,7 +139,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 2. 发送：`NormalBullet.OnHitSend` 先按目标实例去重（同一目标每颗子弹只尝试结算一次），再用 `AttributeInfo<Damage>` 构造 `DamageInfo`（位置取 `GetHitReceiverInfo()` 里的 `PositionInfo`，方向取 `Velocity`，速度为 0 时退化为指向目标），快照 `BulletHit` 后逐个 `OnHit` 改写伤害；再组装 `ComponentContainer<IHitInfo>`：`DamageInfoForEnemy(amount)` + `KnockbackInfoForEnemy(damage.Direction * Knockback)`，交给 `receiver.OnHitReceive`。当前实现**丢弃返回值**（`OnHitResolved` 仍是计划项）。穿透由 `BulletHitCounter`（`Priority = -1`）把命中数写入 `BulletHitCount`，`BulletPierce`（默认 `Priority`）读计数比较上限并衰减伤害，达到 `pierceCount` 时先交付最后一次命中再 `Despawn(Hit)`，后续目标在入口被 `IsDespawning` 拦截。
 3. 接受：`EnemyBase.OnHitReceive` / `Player.OnHitReceive` 只认成对类型，先逐个 `ITakeDamage.TakeDamage` 收集 `DamageResult`；只要有一次 `IsDamageApplied == false`（类型不匹配或被计算管道取消）就整体返回，本次击退一并跳过；否则再收集 `KnockbackInfo*` → `KnockbackManager.ApplyKnockback(ref ...)` → `KnockbackResult`。返回值是 `ComponentContainer<IHitResult>`，发送方目前不用，但词条可以依赖它被正确填充。
 4. 伤害 → 受伤：`TakeDamageManager.TakeDamage` 是模板方法：`DamageCalculate` 管道（`null` 取消）→ `TryGetHurtAmount` 做类型翻译（不成对返回 false）→ `CreateHurt(amount)` 构造 `HurtInfoFor*` → `HealthManager.Hurt`（内部先 `BeforeHurt` 通知、再 `HurtCalculate` 管道、最后 `ApplyHurt` 校验类型 + 扣血 + 致命时 `Die`，返回 `HurtResult`）→ `AfterHurt`。最终返回 `DamageResult(IsDamageApplied, DamageInfo, HurtResult)`。
-5. 销毁：子弹统一走 `IBullet.Despawn(DespawnReason)`：先置 `IBullet.IsDespawning`，再派发 `BulletDespawn`，最后 `QueueFree`；重复调用被忽略。`BulletLifetimeCompare`（`Lifetime`）、`BulletDespawnOnCollision`（`Manual`）以及没有命中词条时的默认命中都会调它；`BulletSplit` 不负责销毁原子弹。不要在词条里直接 `QueueFree`；子弹与 `BulletHitbox` 的提前返回也读 `IsDespawning`，不要用 `IsQueuedForDeletion()`。
+5. 销毁：子弹统一走 `IBullet.Despawn(DespawnReason)`：先置 `IBullet.IsDespawning`，再派发 `BulletDespawn`，最后 `QueueFree`；重复调用被忽略。`BulletLifetimeCompare`（`Lifetime`）、`BulletDespawnOnCollision`（`Manual`，受击盒命中且穿透可用时被规则过滤，见上）以及没有命中词条时的默认命中都会调它；`BulletSplit` 不负责销毁原子弹。不要在词条里直接 `QueueFree`；子弹与 `BulletHitbox` 的提前返回也读 `IsDespawning`，不要用 `IsQueuedForDeletion()`。
 6. 击退与运动分离：击退速度存黑板 `KnockbackVelocity`（BaseValue 0）。`KnockbackManager` 把一次击退包成 `KnockbackUpdate`（`CombatUpdate` 词条，持有 `getSpeed` / `isActive` 委托）并挂进宿主的 `CombatUpdate` 桶；它的 `EnterContainer` 再往同一容器挂一个 `KnockbackAdd`（`ModifierCalculate<KnockbackVelocity>`），`OnUpdate` 每帧把采样到的击退速度写进 `AddSpeed`。窗口到期时 `OnUpdate` 调用 `RemoveModifier<CombatUpdate>(this)` 自摘除，`ExitContainer` 用原容器移除自己挂的 `KnockbackAdd`。宿主遍历 `CombatUpdate` 必须 `.ToArray()` 快照（自摘除会改动 `SortedSet`）；宿主在移动前把 `Speed + knockback` 写进 `Velocity`，移动后再减回。
 7. HP 与无敌：`HealthManager._Ready` 里 `Duplicate()` 复制 `HP` 资源，避免同场景多实例共用；无敌窗口由 `Invincibility` 属性 + `Invincible` / `InvincibleOnHurt` 维护。
 8. `EnemyHitbox` 目前只发送 `DamageInfoForPlayer`（`CreateKnockbackInfo` 尚未接入），接触攻击的击退还没生效；要接线时按 `KnockbackInfoForPlayer` 的曲线委托补。
@@ -176,6 +179,7 @@ There is no repository-defined formatting command; the gdUnit4 suite above (`dot
 - 带 `Tween` 的词条不在 `ExitContainer` 里清理 → 移除后仍改宿主颜色（`HurtFlash` 已实现）。
 - `BulletLifetimeCompare` 单独挂载 → 没有 `BulletElapsedTimeTimer` 写时间，子弹永不超时；两者必须同容器或经容器集继承。
 - `BulletPierce` 单独挂载 → 没有 `BulletHitCounter` 写 `BulletHitCount`，穿透词条不会衰减也不会销毁；两者必须成对挂载。只挂 `BulletHitCounter` 也会被宿主视为存在命中词条而不走默认命中销毁，因此不能把计数词条当作无副作用的常驻词条单独加入。同容器内重复挂多份 `BulletHitCounter` 会在每次命中重复累加计数（与重复挂 `BulletElapsedTimeTimer` 叠加时间同理），每个子弹共享视图只应保留一份。
+- 绕过 `BulletDespawnOnCollisionConfig.AddTo`、直接 `AddModifier<BulletCollisionResponse>(new BulletDespawnOnCollision())` → 不会自动获得 `BulletPierceDespawnOnCollisionRule`，同容器有穿透时仍会在受击盒命中时被碰撞销毁抢先结束；通过配置（或场景内联的同名 Config）挂载才会自动带上规则。
 - `Hitbox.Container` 只有 `BulletHitbox` 有值（`NormalBullet` 的 `Setup` 传了容器）；`EnemyHitbox` 走自己重写的 `OnCollisionEntered`，不要读 `Container`。
 
 ## Commits

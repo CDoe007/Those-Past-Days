@@ -149,6 +149,68 @@ public class BulletModifierRuntimeTest
 	}
 
 	[TestCase]
+	public void PierceAndDespawnOnCollision_AreCompatibleThroughRule()
+	{
+		var tree = (SceneTree)Engine.GetMainLoop();
+		var arena = new Node2D();
+		tree.Root.AddChild(arena);
+
+		try
+		{
+			var enemies = SpawnEnemies(arena, 3);
+			var hurtboxes = enemies.Select(enemy => enemy.GetNode<EnemyHurtbox>("Hurtbox")).ToArray();
+
+			// 使用 Player.tscn 的真实默认装配：Player 容器上有 BulletPierceConfig 与
+			// BulletDespawnOnCollisionConfig，NormalBullet 自带 BulletHitCounterConfig。
+			var player = GD.Load<PackedScene>(PlayerPath).Instantiate<Player>();
+			arena.AddChild(player);
+			var emit = ((IModifierContainerNode)player).GetModifiers<Emit>().Single();
+			var bulletEmitInfo = ((IModifierContainerNode)player).GetModifiers<BulletEmitInfo>().Single();
+			var emitInfo = new PlayerEmitInfo(arena, player);
+
+			emit.OnEmit(bulletEmitInfo, emitInfo);
+			var piercingBullet = arena.GetChildren().OfType<NormalBullet>().Single();
+			RemoveSplits(piercingBullet);
+
+			AssertThat(piercingBullet.ModifierContainerSet.HasComponent<ModifierRule<BulletCollisionResponse>>()).IsTrue();
+
+			piercingBullet.Hitbox.OnCollisionEntered(hurtboxes[0]);
+			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
+			AssertThat(piercingBullet.IsDespawning).IsFalse();
+
+			piercingBullet.Hitbox.OnCollisionEntered(hurtboxes[1]);
+			AssertThat(enemies[1].HealthManager.HP.CurrentHP).IsEqualApprox(92.5, 0.0001);
+			AssertThat(piercingBullet.IsDespawning).IsTrue();
+
+			piercingBullet.Hitbox.OnCollisionEntered(hurtboxes[2]);
+			AssertThat(enemies[2].HealthManager.HP.CurrentHP).IsEqualApprox(100.0, 0.0001);
+
+			// 另一发子弹验证墙体碰撞：没有受击盒上下文时仍由 BulletDespawnOnCollision 销毁。
+			emit.OnEmit(bulletEmitInfo, emitInfo);
+			var wallBullet = arena.GetChildren().OfType<NormalBullet>().Last();
+			RemoveSplits(wallBullet);
+			var wall = new StaticBody2D();
+			arena.AddChild(wall);
+			wallBullet.OnCollisionEntered(wall);
+			AssertThat(wallBullet.IsDespawning).IsTrue();
+
+			// 没有穿透时，碰撞销毁仍对受击盒命中生效（兼容规则不应吞掉原有语义）。
+			var plainBullet = GD.Load<PackedScene>(NormalBulletPath).Instantiate<NormalBullet>();
+			plainBullet.Position = new Vector2(0f, 500f);
+			arena.AddChild(plainBullet);
+			new BulletDespawnOnCollisionConfig().AddTo(plainBullet.ModifierContainer);
+			RemoveSplits(plainBullet);
+			plainBullet.Hitbox.OnCollisionEntered(hurtboxes[2]);
+			AssertThat(enemies[2].HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
+			AssertThat(plainBullet.IsDespawning).IsTrue();
+		}
+		finally
+		{
+			arena.Free();
+		}
+	}
+
+	[TestCase]
 	public async Task BulletSplit_PassesBulletCountToEmitContext()
 	{
 		var tree = (SceneTree)Engine.GetMainLoop();
@@ -300,11 +362,16 @@ public class BulletModifierRuntimeTest
 
 	static void ReplaceSplit(NormalBullet bullet, PackedScene splitBulletPrefab, int count, float speedScale)
 	{
-		foreach (var existing in bullet.ModifierContainer.GetComponents<BulletCollisionResponse>().OfType<BulletSplit>().ToArray())
-			bullet.ModifierContainer.RemoveModifier<BulletCollisionResponse>(existing);
+		RemoveSplits(bullet);
 
 		bullet.ModifierContainer.AddModifier<BulletCollisionResponse>(
 			new BulletSplit(count, new NormalEmit(60f), new NormalBulletEmitInfo(splitBulletPrefab, speedScale)));
+	}
+
+	static void RemoveSplits(NormalBullet bullet)
+	{
+		foreach (var existing in bullet.ModifierContainer.GetComponents<BulletCollisionResponse>().OfType<BulletSplit>().ToArray())
+			bullet.ModifierContainer.RemoveModifier<BulletCollisionResponse>(existing);
 	}
 
 	static async Task WaitForDeferredWork(SceneTree tree)

@@ -10,6 +10,11 @@ public interface IModifierContainerNode : IModifierContainer
         return ((IModifierContainer)ModifierContainerSet).GetModifiers<T>();
     }
 
+    IEnumerable<T> IModifierContainer.GetModifiers<T>(object? context)
+    {
+        return ((IModifierContainer)ModifierContainerSet).GetModifiers<T>(context);
+    }
+
     IEnumerable<Modifier> IModifierContainer.GetComponents()
     {
         return ModifierContainerSet.GetComponents();
