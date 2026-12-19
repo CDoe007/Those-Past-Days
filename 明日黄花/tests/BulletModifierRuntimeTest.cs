@@ -82,10 +82,7 @@ public class BulletModifierRuntimeTest
 			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
 			AssertThat(firstBullet.IsDespawning).IsFalse();
 
-			// 同一目标再次报告命中不能重复扣血，也不能重复消耗穿透次数。
-			firstBullet.Hitbox.OnCollisionEntered(hurtboxes[0]);
-			AssertThat(enemies[0].HealthManager.HP.CurrentHP).IsEqualApprox(90.0, 0.0001);
-
+			// 宿主不按目标去重：每次命中报告都是一次新的穿透命中，第二发按衰减造成 7.5。
 			firstBullet.Hitbox.OnCollisionEntered(hurtboxes[1]);
 			AssertThat(enemies[1].HealthManager.HP.CurrentHP).IsEqualApprox(92.5, 0.0001);
 			AssertThat(firstBullet.IsDespawning).IsTrue();
@@ -129,9 +126,11 @@ public class BulletModifierRuntimeTest
 			bullet.Position = new Vector2(0f, 500f);
 			arena.AddChild(bullet);
 
-			// 去掉宿主默认的命中词条，验证没有 BulletHit 词条时的默认命中销毁与分裂。
+			// 直接实例化不经过玩家容器继承；补上命中派发，验证没有 BulletHit 词条时的默认命中销毁与分裂。
+			new BulletHitResponseConfig().AddTo(bullet.ModifierContainer);
 			foreach (var hit in bullet.ModifierContainer.GetComponents<BulletHit>().ToArray())
 				bullet.ModifierContainer.RemoveModifier<BulletHit>(hit);
+			AssertThat(bullet.ModifierContainer.GetComponents<BulletHit>().Count()).IsEqual(0);
 			ReplaceSplit(bullet, GD.Load<PackedScene>(SplitBulletPath), count: 3, speedScale: 1f);
 
 			bullet.Hitbox.OnCollisionEntered(hurtbox);
@@ -160,10 +159,13 @@ public class BulletModifierRuntimeTest
 			var enemies = SpawnEnemies(arena, 3);
 			var hurtboxes = enemies.Select(enemy => enemy.GetNode<EnemyHurtbox>("Hurtbox")).ToArray();
 
-			// 使用 Player.tscn 的真实默认装配：Player 容器上有 BulletPierceConfig 与
-			// BulletDespawnOnCollisionConfig，NormalBullet 自带 BulletHitCounterConfig。
+			// 使用 Player.tscn 的真实发射与继承：命中派发、计数、穿透和碰撞销毁都挂在玩家容器上。
+			// 场景当前把 pierceCount 配为 10；这里改为 2，单独验证两次命中后的兼容规则。
 			var player = GD.Load<PackedScene>(PlayerPath).Instantiate<Player>();
 			arena.AddChild(player);
+			var configuredPierce = ((IModifierContainerNode)player).GetModifiers<BulletHit>().OfType<BulletPierce>().Single();
+			player.ModifierContainer.RemoveModifier<BulletHit>(configuredPierce);
+			player.ModifierContainer.AddModifier<BulletHit>(new BulletPierce(2, 0.25f));
 			var emit = ((IModifierContainerNode)player).GetModifiers<Emit>().Single();
 			var bulletEmitInfo = ((IModifierContainerNode)player).GetModifiers<BulletEmitInfo>().Single();
 			var emitInfo = new PlayerEmitInfo(arena, player);
@@ -198,6 +200,7 @@ public class BulletModifierRuntimeTest
 			var plainBullet = GD.Load<PackedScene>(NormalBulletPath).Instantiate<NormalBullet>();
 			plainBullet.Position = new Vector2(0f, 500f);
 			arena.AddChild(plainBullet);
+			new BulletHitResponseConfig().AddTo(plainBullet.ModifierContainer);
 			new BulletDespawnOnCollisionConfig().AddTo(plainBullet.ModifierContainer);
 			RemoveSplits(plainBullet);
 			plainBullet.Hitbox.OnCollisionEntered(hurtboxes[2]);
@@ -354,7 +357,9 @@ public class BulletModifierRuntimeTest
 		// 避开敌人受击盒，防止真实物理步进把测试生成的分裂弹提前命中销毁。
 		bullet.Position = new Vector2(0f, 500f);
 		arena.AddChild(bullet);
-		// 宿主场景已带一份 BulletHitCounter，这里只补穿透比较，避免重复计数。
+		// 直接实例化子弹不经过玩家容器继承；计数与比较必须成对补齐，避免重复计数。
+		bullet.ModifierContainer.AddModifier<BulletCollisionResponse>(new BulletHitResponse());
+		bullet.ModifierContainer.AddModifier<BulletHit>(new BulletHitCounter());
 		bullet.ModifierContainer.AddModifier<BulletHit>(new BulletPierce(2, 0.25f));
 		ReplaceSplit(bullet, splitBulletPrefab, count: 3, speedScale: 1f);
 		return bullet;

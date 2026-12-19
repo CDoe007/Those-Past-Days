@@ -3,15 +3,10 @@
 [ext_resource type="Script" uid="uid://cufh7xjoy6k2m" path="res://Scripts/Player/Bullet/NormalBullet.cs" id="1_split"]
 [ext_resource type="Script" uid="uid://cnp26o34h0den" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" id="2_split"]
 [ext_resource type="Script" uid="uid://08m2vukok4ok" path="res://Scripts/Player/Bullet/BulletHitbox.cs" id="3_hitbox"]
-[ext_resource type="Script" uid="uid://dtrrf0j1mucif" path="res://Scripts/Modifiers/BulletHitResponseConfig.cs" id="4_hitcfg"]
-
-[sub_resource type="Resource" id="Resource_hitcfg"]
-script = ExtResource("4_hitcfg")
-metadata/_custom_type_script = "uid://dtrrf0j1mucif"
 
 [sub_resource type="Resource" id="Resource_configs"]
 script = ExtResource("2_split")
-configs = Array[Object]([SubResource("Resource_hitcfg")])
+configs = Array[Object]([])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_split"]
@@ -19,6 +14,7 @@ metadata/_custom_type_script = "uid://cnp26o34h0den"
 [node name="SplitBullet" type="RigidBody2D" unique_id=1096398646]
 collision_layer = 2048
 collision_mask = 8
+gravity_scale = 0.0
 contact_monitor = true
 max_contacts_reported = 5
 script = ExtResource("1_split")

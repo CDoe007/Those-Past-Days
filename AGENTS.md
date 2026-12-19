@@ -6,13 +6,13 @@
 
 - `Scenes/Main.tscn` 是主场景（`project.godot` 用 `uid://b4617hiicsxqj` 引用）：地面 `StaticBody2D`（World 层，含 `PlatformSurface` 与 `CollisionShape2D`）、`Player`、`Enemy`、`Camera2D`。`Scenes/Player.tscn` 配置玩家状态机、玩家侧管理器与玩家词条；`Scenes/Enemy.tscn` 配置 `EnemyBase`、三个敌人管理器、受击盒与接触攻击盒。
 - 输入动作在 `project.godot` 的 `[input]` 里：`RunLeft`(A) / `RunRight`(D) / `Jump`(Space) / `Attack`(鼠标左键)。`Player.MoveDirection` 读前两个，状态机读 `Jump` / `Attack`。
-- 子弹有两个预制体，都挂 `Scripts/Player/Bullet/NormalBullet.cs`：`Scenes/NormalBullet.tscn`（基础弹，容器里挂 `BulletHitResponseConfig` 与 `BulletSplitConfig`）与 `Scenes/SplitBullet.tscn`（分裂弹，只挂 `BulletHitResponseConfig`）。
+- 子弹有两个预制体，都挂 `Scripts/Player/Bullet/NormalBullet.cs`：`Scenes/NormalBullet.tscn`（基础弹，容器里只挂 `BulletSplitConfig`，默认分裂 3 发）与 `Scenes/SplitBullet.tscn`（分裂弹，容器为空）；命中派发、命中计数、穿透（`Player.tscn` 配 `pierceCount = 10`）、追踪、寿命与碰撞销毁等词条由 `Player.tscn` 的 `modsConfig` 提供，玩家发射的子弹（包括分裂弹）经继承容器集共享这些词条。直接实例化子弹不会自动拥有玩家侧词条。
 - `Scripts/Player/` 放玩家本体（`Player.cs`、`Facings.cs`）、状态机（`StateMachine/`、`StateMachine/States/`）、子弹（`Bullet/`）与玩家侧管理器（`Managers/`）。
-- `Scripts/Enemies/EnemyBase.cs` 是敌人基类（`[GlobalClass]`，`[Export] modsConfig`，`_Ready` 里自动加入 `Enemies` 组）；`Scripts/Enemy/Managers/` 是敌人侧管理器实现。注意目录名：`Enemies` 只放基类，`Enemy` 放具体管理器，不要混用。
+- `Scripts/Enemies/EnemyBase.cs` 是敌人基类（`[GlobalClass]`，`[Export] modsConfig`，`_Ready` 里自动加入 `Enemies` 组并向 `EnemyRegistry` 注册，`_ExitTree` 注销）；`Scripts/Enemies/EnemyRegistry.cs` 是静态敌人注册表；`Scripts/Enemy/Managers/` 是敌人侧管理器实现。注意目录名：`Enemies` 放敌人基类与注册表，`Enemy` 放具体管理器，不要混用。
 - `Scripts/Managers/` 是三个管理器的抽象基类：`HealthManager`（受伤收口 + 血量）、`TakeDamageManager`（伤害 → 受伤模板方法）、`KnockbackManager`（击退请求 → `KnockbackUpdate` 逐帧词条）；具体实现按阵营放在 `Scripts/Player/Managers/` 与 `Scripts/Enemy/Managers/`。
 - `Scripts/Core/` 放与玩法无关的设施：`Modifier/`（词条基类、容器、容器集、规则、比较器、序列号、配置基类）、`AttributeSet/`（`AttributeSet`、`AttributeInfo<T>`、`ModifierCalculate<T>`）、`ComponentModel/`（`ComponentContainer`）、`StateMachine/`（包装 `Stateless` 的状态机）、`ExtensionCanceledException/`（`StateFireCanceledException`）。
 - `Scripts/Interface/` 放跨模块接口（子弹、战斗单位、命中收发、伤害 / 受伤 / 击退、属性宿主）；`Scripts/Bases/Modifiers/` 放词条钩子的抽象基类（`BulletInit` / `BulletUpdate` / `BulletCollisionResponse` / `BulletHit` / `BulletDespawn` / `BulletEmitInfo` / `Emit` / `CombatInit` / `CombatUpdate` / `CombatDeath` / `DamageCalculate` / `BeforeHurt` / `HurtCalculate` / `AfterHurt`）。
-- `Scripts/Modifiers/` 放具体词条与其 `*Config`；`Scripts/Record/` 放载荷与结果（`DamageInfo*`、`HurtInfo*`、`KnockbackInfo*`、`DamageResult` / `HurtResult` / `KnockbackResult`、`DespawnReason`）、属性维度与黑板值槽（`Damage`、`Knockback`、`BulletSpeed`、`BulletElapsedTime`、`BulletHitCount`、`Invincibility`、`KnockbackVelocity`）以及 `HP` 资源。
+- `Scripts/Modifiers/` 放具体词条与其 `*Config`；`Scripts/Record/` 放载荷与结果（`DamageInfo*`、`HurtInfo*`、`KnockbackInfo*`、`DamageResult` / `HurtResult` / `KnockbackResult`、`DespawnReason`）、属性维度与黑板值槽（`Damage`、`Knockback`、`BulletSpeed`、`BulletElapsedTime`、`BulletHitCount`、`BulletHomingState`、`Invincibility`、`KnockbackVelocity`）以及 `HP` 资源。
 - `Scripts/Boxes/` 放命中盒与受击盒：`Hitbox` / `Hurtbox` 是抽象基类（分别持有 `IHitSender` / `IHitReceiver`），具体节点为 `BulletHitbox`、`EnemyHitbox`、`PlayerHurtbox`、`EnemyHurtbox`。
 - `Assets/Player/Movement/` 放玩家移动动画资源（`Animations/`、`Frames/{Idle,Run,Jump,Fall}/`）。
 - `tests/` 放 gdUnit4 的 C# 测试：`[TestSuite]` 类 + `[TestCase]` 方法，会被编译进游戏程序集（只用于测试，不参与玩法）；运行方式见下。
@@ -71,6 +71,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 - **遍历与修改**：`GetComponents<T>()` 返回内部集合视图；`GetModifiers<T>()` 无论有没有 `ModifierRule<T>` 都只返回惰性序列（规则也是惰性串联），不会自动 `ToArray()`。遍历中可能增删同桶词条时由调用方先 `ToArray()` 快照（`EnemyBase` / `Player` 的 `CombatUpdate` 遍历、`Die`、`OnHitSend` 的 `BulletHit` 遍历与 `ModifierContainer.ClearModifiers()` 都如此）；不要反向修改返回集合。
 - **容器集**：`ModifierContainerSet` 把多个容器合成一个视图并按 `Sequence` 去重；`IModifierContainerNode.AddChild(other)` 让宿主看见别的容器——子弹靠它继承玩家容器，`AttributeSet` 靠它看见宿主的词条。`ModifierRule<T>` 能在 `GetModifiers<T>` 时过滤 / 重排结果。
 - **规则查询上下文**：`GetModifiers<T>()` 等价于 `GetModifiers<T>(null)`；带 `context` 的重载会原样传给 `ModifierRule<T>.GetRelatedModifiers(modifiers, container, context)`，不传时走两参数重载。核心不解释 `context` 的类型；`BulletCollisionContext` 目前由 `BulletHitbox` 的受击盒碰撞查询传入。规则必须挂在 `ModifierRule<T>` 桶（配置类型为 `ModifierConfig<ModifierRule<T>>`）。
+- **击退叠加取最高规则**：`KnockbackUpdate.EnterContainer` 在同一容器自动加入 `KnockbackAddHighestOnlyRule`（`ModifierRule<ModifierCalculate<KnockbackVelocity>>` 桶）；`KnockbackAdd` 同时存在多个时，`KnockbackVelocity.CurrentValue` 的计算只让 `AddSpeed` 模长最大的一份生效，其余 `KnockbackAdd` 仍正常衰减并在到期时自摘除。所有 `KnockbackUpdate` 与 `KnockbackAdd` 都离开容器后自动规则也会一并移除。
 - **属性黑板**：`AttributeSet` 是按类型索引的 `Dictionary<Type, object>`，每个维度一个 `AttributeInfo<T>`；`AddValue<T>` 同类型只能调一次，可能缺失时用 `GetOrAddValue<T>(value)` / `SetValue<T>(value)`。修饰词条继承 `ModifierCalculate<T>`，用 `AttributeInfo<T>.AddModifierCalculate` 挂载，`CurrentValue` 才带修饰；计数 / 进度这类只读值读 `BaseValue`。
 - 属性链是级联的：`AttributeInfo<T>` → `AttributeSet` → 宿主（`Player` / `EnemyBase` / `NormalBullet` 都在构造函数里 `((IModifierContainerNode)Attributes).AddChild(this)`），所以挂在宿主容器上的 `ModifierCalculate<T>` 也会作用于全部属性。
 
@@ -78,7 +79,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 
 在编辑器里配置词条用 `[GlobalClass]` 的 `ModifierConfig<T> : ModifierConfigBase`：参数放 `[Export]`，在 `CreateModifier()` 里直接 new 出词条即可（`Sequence` 由基类构造函数分配）。`CreateModifier()` 是 public，组合配置（如 `BulletSplitConfig` 的 `emit` / `bulletEmitInfo`）可直接调用子配置的 `CreateModifier()` 组装词条。可参考 `BulletElapsedTimeTimerConfig.cs` / `BulletLifetimeCompareConfig.cs`、`NormalEmitConfig.cs`、`HurtFlashConfig.cs`。
 
-`ModifierContainerConfig` 是 `[GlobalClass]` 的 `Resource`，`configs` 是 `ModifierConfigBase[]`；宿主导出它（玩家叫 `modsConfig`，子弹叫 `modConfigs`），`_Ready` 里 `AddRangeTo(ModifierContainer)`。场景仍以内联 `SubResource` 为主；可复用词条包放在 `Assets/Modifiers/`（当前有 `Gale.tres` 疾风弹、`Heavy.tres` 重弹、`Pierce.tres` 穿透、`Knockback.tres` 击退），它们不会自动装备，通过 `AddRangeTo` 注入宿主容器。
+`ModifierContainerConfig` 是 `[GlobalClass]` 的 `Resource`，`configs` 是 `ModifierConfigBase[]`；宿主导出它（玩家叫 `modsConfig`，子弹叫 `modConfigs`），`_Ready` 里 `AddRangeTo(ModifierContainer)`。场景仍以内联 `SubResource` 为主；可复用词条包放在 `Assets/Modifiers/`（当前有 `Gale.tres` 疾风弹、`Heavy.tres` 重弹、`Pierce.tres` 穿透、`Knockback.tres` 击退、`Homing.tres` 追踪），它们不会自动装备，通过 `AddRangeTo` 注入宿主容器。
 
 词条的 `DisplayName` / `Description` 要显式覆盖，默认会显示类名 / 空串。
 
@@ -87,13 +88,13 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 | 接口 | 派发时机 | 用途 |
 | --- | --- | --- |
 | `BulletInit.OnInit` | `NormalBullet._Ready` 末尾（场景词条注入之后） | 出生时的一次性配置 |
-| `BulletUpdate.OnUpdate` | `NormalBullet._PhysicsProcess`（`IsDespawning` 早退之后） | 每物理帧；`BulletElapsedTimeTimer`（`Priority = -1`，累加 `BulletElapsedTime`）先于 `BulletLifetimeCompare`（默认 `Priority`，到点 `Despawn(Lifetime)`） |
+| `BulletUpdate.OnUpdate` | `NormalBullet._PhysicsProcess`（`IsDespawning` 早退之后） | 每物理帧；`BulletElapsedTimeTimer`（`Priority = -1`，累加 `BulletElapsedTime`）先于 `BulletLifetimeCompare`（默认 `Priority`，到点 `Despawn(Lifetime)`）；`BulletHoming` 周期索敌并限速转向 |
 | `BulletCollisionResponse` | 子弹 `BodyEntered` / `BodyExited` + `BulletHitbox` 的 `BodyEntered` / `AreaEntered`（退出走对应的 `*Exited`）；`_PhysicsProcess` 里对 `GetCollidingBodies()` 派发 `OnCollisionUpdate` | 管"弹体怎么动"：`BulletHitResponse` 派发命中，`BulletSplit` 分裂，`BulletDespawnOnCollision` 撞墙消失（受击盒命中且穿透可用时可被兼容规则过滤） |
-| `BulletHit.OnHit` | `NormalBullet.OnHitSend` 入口先按目标实例去重，再在伤害落地前按 `Priority → Sequence` 快照后遍历（不短路） | 管"打成什么结果"：用 `ref DamageInfo` 改写伤害；需要弹体消失时自己调 `IBullet.Despawn` |
+| `BulletHit.OnHit` | `NormalBullet.OnHitSend` 在伤害落地前按 `Priority → Sequence` 快照后遍历（不短路）；宿主不按目标去重 | 管"打成什么结果"：用 `ref DamageInfo` 改写伤害；需要弹体消失时自己调 `IBullet.Despawn` |
 | `BulletDespawn.OnDespawn` | `IBullet.Despawn(reason)` 里、`QueueFree` 前 | 超时 / 命中 / 主动销毁都会走到；`reason` 区分 `Lifetime` / `Hit` / `OutOfScreen` / `Manual` |
 | `BulletEmitInfo` + `EmitInfo` + `Emit` | 发射时（见下） | `BulletEmitInfo` 给预制体与弹种弹速倍率 `SpeedScale`；`EmitInfo` 提供位置、速度向量（方向 × 速率）、待继承容器与 `BulletCount`；`Emit` 决定形状并负责实例化与摆放 |
 
-`NormalBullet._Ready` 在 `modConfigs` 注入后检查容器里有没有 `BulletHitResponse`，没有就补一份 `BulletHitResponseConfig`；`BulletHitResponse.Priority` 在代码里写死为 -100，保证先结算伤害再分裂 / 销毁，**不要在场景里配 `priority`**（`BulletHitResponseConfig` 没有这个导出字段，改了不生效）。`OnHitSend` 用每颗子弹自己的 `HashSet<ulong>` 记录已处理的受击者实例，重复报告不会再次扣血、击退或消耗穿透次数。`BulletHit` 桶为空时命中默认不穿透（`OnHitSend` 末尾 `Despawn(Hit)`）。穿透采用与寿命相同的「计数 / 比较分离」：`BulletHitCounter`（`Priority = -1`）先把本次命中写入每颗子弹自己的 `BulletHitCount`，`BulletPierce`（默认 `Priority`）再读该计数与 `pierceCount` 比较、按 `(1 - damageDecayPerHit)^(count - 1)` 衰减伤害，`count >= pierceCount` 时在本次命中交付后 `Despawn(Hit)`。两者必须成对挂载（预设 `Assets/Modifiers/Pierce.tres` 同时包含两份配置）。
+`NormalBullet._Ready` 不再自补 `BulletHitResponse`；命中派发由 `Player.tscn` 的 `BulletHitResponseConfig` 提供，子弹经继承容器看到它。`BulletHitResponse.Priority` 在代码里写死为 -100，保证先结算伤害再分裂 / 销毁，**不要在场景里配 `priority`**（`BulletHitResponseConfig` 没有这个导出字段，改了不生效）。`OnHitSend` 不维护已命中目标集合，每次调用都按一次新的命中结算并推进穿透计数；同一目标若被重复报告命中会再次扣血、击退并消耗穿透次数，因此不要在子弹与玩家容器同时挂多个命中派发词条。`BulletHit` 桶为空时命中默认不穿透（`OnHitSend` 末尾 `Despawn(Hit)`）。穿透采用与寿命相同的「计数 / 比较分离」：`BulletHitCounter`（`Priority = -1`）先把本次命中写入每颗子弹自己的 `BulletHitCount`，`BulletPierce`（默认 `Priority`）再读该计数与 `pierceCount` 比较、按 `(1 - damageDecayPerHit)^(count - 1)` 衰减伤害，`count >= pierceCount` 时在本次命中交付后 `Despawn(Hit)`。两者必须成对挂载（预设 `Assets/Modifiers/Pierce.tres` 同时包含两份配置）。
 
 `BulletSplit` 不再自己实例化预制体，也不计算扇形方向：同一枚子弹只分裂一次（首次碰撞回调时把原子弹的位置、速度向量、外部容器与数量快照下来，延迟到帧末发射）；它不判断子弹是否仍在飞行，也不负责销毁原子弹。分裂时以 `BulletSplitEmitInfo(..., bulletCount)` 调用一次所持 `Emit.OnEmit`；`count`、`Emit` 与 `BulletEmitInfo` 由 `BulletSplitConfig` 的 `count`、`emit`、`bulletEmitInfo` 字段组合注入，形状由 `Emit` 决定。
 
@@ -105,7 +106,13 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 
 `BulletSplit` 使用同一入口：首次命中后延迟到帧末，构造 `BulletSplitEmitInfo(parent, 命中位置, 原子弹速度向量, inheritedContainers, count)` 并调用 `Emit.OnEmit`；`BulletSplit` 不持有扇形角度，也不逐发循环，形状完全由传入的 `Emit` 决定。`BulletSplitConfig` 通过 `emit`（`ModifierConfig<Emit>`，当前场景用 `NormalEmitConfig`）与 `bulletEmitInfo`（`ModifierConfig<BulletEmitInfo>`，当前场景用 `NormalBulletEmitInfoConfig`，指向 `SplitBullet.tscn`）两个子配置组装词条。分裂弹的速度向量为 `emitInfo.Speed.Rotated(angle) * SpeedScale`，其中 `SpeedScale` 来自 `bulletEmitInfo` 子配置，基准向量来自原子弹当前 `Velocity`；`InheritedContainers` 是原子弹外部容器（排除原子弹自身 `ModifierContainer`），因此分裂弹继承玩家容器但不继承原子弹自己的命中词条。
 
-由此约定：发射侧配置（预制体、速度、存续时间计时 / 寿命比较）挂**玩家**的 `modsConfig`，命中侧配置（命中派发、分裂）挂**子弹**的 `modConfigs`，子弹会同时看到两边。反过来说，`BulletCollisionResponse` / `BulletHit` 这类"命中时做什么"的词条不要挂玩家容器——玩家容器会被所有子弹和分裂弹共享。
+当前默认装配：发射侧配置（预制体、速度、存续时间计时 / 寿命比较、追踪）和命中侧配置（命中派发、命中计数、穿透、碰撞销毁）都挂在 **玩家** 的 `modsConfig`，玩家发射的子弹及分裂弹通过容器集继承并共享这些词条；`NormalBullet.tscn` 自身只保留 `BulletSplitConfig`（默认 `count = 3`），`SplitBullet.tscn` 不再挂词条。每颗子弹的命中计数与追踪状态存在自己的 `Attributes` 黑板中，因此共享词条实例不会串状态。命中派发词条不要在玩家容器与子弹自身容器各挂一份，否则同一次碰撞会被派发两次。
+
+### 追踪与敌人注册表
+
+- `EnemyRegistry`（`Scripts/Enemies/EnemyRegistry.cs`）是静态注册表，不依赖 autoload：`EnemyBase._Ready` 调 `Register(this)`，`_ExitTree` 调 `Unregister(this)`；提供 `All`、`TryGetNearest(position, maxDistance, out enemy)`、`TryGetNearestPosition(...)` 与 `CollectInRadius(...)`。查询跳过失效、已入队销毁和 `IsDead` 的敌人，不做 LINQ / 集合分配；词条里不要用 `GetNodesInGroup` 索敌。
+- `BulletHoming` / `BulletHomingConfig`（`Scripts/Modifiers/`）：`turnRate` 为最大转向速度（度/秒，默认 `240`），`lockRadius` 为索敌半径（默认 `320`）；目标每 `0.2s` 用 `EnemyRegistry.TryGetNearest` 刷新一次，目标死亡或被释放或飞出半径时立即放弃并保持直线直到下次刷新。每帧只把当前速度方向朝目标旋转，单帧转角夹到 `turnRate * delta`，再用原速度大小重建速度向量，不改变速度大小；速度为零时不旋转。`Player.tscn` 的 `modsConfig` 默认挂载该配置并由发射出的子弹继承，`Assets/Modifiers/Homing.tres` 是可复用的同配置预设。
+- 追踪的锁定目标与刷新倒计时存在每颗子弹自己的黑板 `BulletHomingState(Node2D? Target, double RefreshRemainingSeconds)` 中，不放进词条实例字段；因此即使把同一份 `BulletHomingConfig` 放进玩家容器被多发子弹共享，也各自独立锁定目标。
 
 ### 战斗单位钩子
 
@@ -136,7 +143,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 命中到受伤的固定顺序（改这里必须同步 `策划案/词条设计.md`）：
 
 1. 碰撞入口：`BulletHitbox`（`Area2D`，mask 指向 `EnemyHurt`）收到 `AreaEntered` 后遍历 `BulletCollisionResponse`；`BulletHitResponse` 找到对端 `Hurtbox` 并调 `hitbox.HitSender.OnHitSend(hurtbox.HitReceiver)`。`NormalBullet` 自身的 `BodyEntered` / `BodyExited` 也派发同一批响应（墙体方向），两条路径共用一套词条。
-2. 发送：`NormalBullet.OnHitSend` 先按目标实例去重（同一目标每颗子弹只尝试结算一次），再用 `AttributeInfo<Damage>` 构造 `DamageInfo`（位置取 `GetHitReceiverInfo()` 里的 `PositionInfo`，方向取 `Velocity`，速度为 0 时退化为指向目标），快照 `BulletHit` 后逐个 `OnHit` 改写伤害；再组装 `ComponentContainer<IHitInfo>`：`DamageInfoForEnemy(amount)` + `KnockbackInfoForEnemy(damage.Direction * Knockback)`，交给 `receiver.OnHitReceive`。当前实现**丢弃返回值**（`OnHitResolved` 仍是计划项）。穿透由 `BulletHitCounter`（`Priority = -1`）把命中数写入 `BulletHitCount`，`BulletPierce`（默认 `Priority`）读计数比较上限并衰减伤害，达到 `pierceCount` 时先交付最后一次命中再 `Despawn(Hit)`，后续目标在入口被 `IsDespawning` 拦截。
+2. 发送：`NormalBullet.OnHitSend` 不按目标去重，每次命中报告都进入结算；先用 `AttributeInfo<Damage>` 构造 `DamageInfo`（位置取 `GetHitReceiverInfo()` 里的 `PositionInfo`，方向取 `Velocity`，速度为 0 时退化为指向目标），快照 `BulletHit` 后逐个 `OnHit` 改写伤害；再组装 `ComponentContainer<IHitInfo>`：`DamageInfoForEnemy(amount)` + `KnockbackInfoForEnemy(damage.Direction * Knockback)`，交给 `receiver.OnHitReceive`。当前实现**丢弃返回值**（`OnHitResolved` 仍是计划项）。穿透由 `BulletHitCounter`（`Priority = -1`）把命中数写入 `BulletHitCount`，`BulletPierce`（默认 `Priority`）读计数比较上限并衰减伤害，达到 `pierceCount` 时先交付最后一次命中再 `Despawn(Hit)`，后续碰撞报告在入口被 `IsDespawning` 拦截。
 3. 接受：`EnemyBase.OnHitReceive` / `Player.OnHitReceive` 只认成对类型，先逐个 `ITakeDamage.TakeDamage` 收集 `DamageResult`；只要有一次 `IsDamageApplied == false`（类型不匹配或被计算管道取消）就整体返回，本次击退一并跳过；否则再收集 `KnockbackInfo*` → `KnockbackManager.ApplyKnockback(ref ...)` → `KnockbackResult`。返回值是 `ComponentContainer<IHitResult>`，发送方目前不用，但词条可以依赖它被正确填充。
 4. 伤害 → 受伤：`TakeDamageManager.TakeDamage` 是模板方法：`DamageCalculate` 管道（`null` 取消）→ `TryGetHurtAmount` 做类型翻译（不成对返回 false）→ `CreateHurt(amount)` 构造 `HurtInfoFor*` → `HealthManager.Hurt`（内部先 `BeforeHurt` 通知、再 `HurtCalculate` 管道、最后 `ApplyHurt` 校验类型 + 扣血 + 致命时 `Die`，返回 `HurtResult`）→ `AfterHurt`。最终返回 `DamageResult(IsDamageApplied, DamageInfo, HurtResult)`。
 5. 销毁：子弹统一走 `IBullet.Despawn(DespawnReason)`：先置 `IBullet.IsDespawning`，再派发 `BulletDespawn`，最后 `QueueFree`；重复调用被忽略。`BulletLifetimeCompare`（`Lifetime`）、`BulletDespawnOnCollision`（`Manual`，受击盒命中且穿透可用时被规则过滤，见上）以及没有命中词条时的默认命中都会调它；`BulletSplit` 不负责销毁原子弹。不要在词条里直接 `QueueFree`；子弹与 `BulletHitbox` 的提前返回也读 `IsDespawning`，不要用 `IsQueuedForDeletion()`。
@@ -158,7 +165,7 @@ Follow the existing C# style: braces on their own lines, `PascalCase` for types 
 
 There is no repository-defined formatting command; the gdUnit4 suite above (`dotnet test` or the Godot runner) is the only automated test entry. At minimum, `dotnet build` and run the suite after C# changes, and launch the relevant scene in Godot to check runtime behavior. For pull requests, describe the behavior changed, list validation performed, link related issues when applicable, and include screenshots or a short recording for visible scene/UI changes.
 
-改动发射 / 子弹词条后，在 `Main.tscn` 里用玩家（左键）发射：确认朝当前朝向出弹、命中 `Enemy` 会扣血、朝空旷处按 `BulletLifetimeCompareConfig.lifetimeSeconds`（当前 `Player.tscn` 使用默认值 5 秒）消失；改分裂时确认命中后按 `BulletSplitConfig.count`（默认 3，当前 `NormalBullet.tscn` 配为 1）生成扇形分裂弹，且分裂弹也按寿命消失。
+改动发射 / 子弹词条后，在 `Main.tscn` 里用玩家（左键）发射：确认朝当前朝向出弹、命中 `Enemy` 会扣血、朝空旷处按 `BulletLifetimeCompareConfig.lifetimeSeconds`（当前 `Player.tscn` 使用默认值 5 秒）消失；改分裂时确认命中后按 `BulletSplitConfig.count`（默认 3，当前 `NormalBullet.tscn` 未覆盖即为 3）生成扇形分裂弹，且分裂弹也按寿命消失。
 
 改动战斗管线后，除 `dotnet build` 外至少验证三点：子弹命中 `Enemy` 会扣血、闪红、被击退并在约 10 发后死亡；`Enemy` 接触玩家会扣血并进入 1 秒无敌；朝空处射击时子弹仍按寿命消失。
 

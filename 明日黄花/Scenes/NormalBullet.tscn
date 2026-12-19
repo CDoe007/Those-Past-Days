@@ -6,37 +6,26 @@
 [ext_resource type="Script" uid="uid://08m2vukok4ok" path="res://Scripts/Player/Bullet/BulletHitbox.cs" id="5_pctrt"]
 [ext_resource type="PackedScene" uid="uid://baq3fhrl50x24" path="res://Scenes/SplitBullet.tscn" id="5_split"]
 [ext_resource type="Script" uid="uid://c2xevu33ejcos" path="res://Scripts/Modifiers/NormalBulletEmitInfoConfig.cs" id="6_4anbn"]
-[ext_resource type="Script" uid="uid://dtrrf0j1mucif" path="res://Scripts/Modifiers/BulletHitResponseConfig.cs" id="6_hitcfg"]
-[ext_resource type="Script" uid="uid://bkrjnb2dj4n0d" path="res://Scripts/Modifiers/BulletHitCounterConfig.cs" id="7_hitcnt"]
 [ext_resource type="Script" uid="uid://cmt3ra1f65qc2" path="res://Scripts/Modifiers/NormalEmitConfig.cs" id="7_pkn3j"]
 
-[sub_resource type="Resource" id="Resource_hitcfg"]
-script = ExtResource("6_hitcfg")
-metadata/_custom_type_script = "uid://dtrrf0j1mucif"
-
-[sub_resource type="Resource" id="Resource_hitcnt"]
-script = ExtResource("7_hitcnt")
-metadata/_custom_type_script = "uid://q1ez0jqdsw51f"
-
-[sub_resource type="Resource" id="Resource_yace3"]
+[sub_resource type="Resource" id="Resource_irxo7"]
 script = ExtResource("6_4anbn")
 bulletPrefab = ExtResource("5_split")
 metadata/_custom_type_script = "uid://c2xevu33ejcos"
 
-[sub_resource type="Resource" id="Resource_pkn3j"]
+[sub_resource type="Resource" id="Resource_pctrt"]
 script = ExtResource("7_pkn3j")
 metadata/_custom_type_script = "uid://cmt3ra1f65qc2"
 
-[sub_resource type="Resource" id="Resource_26oii"]
+[sub_resource type="Resource" id="Resource_kih0c"]
 script = ExtResource("4_split")
-count = 1
-emit = SubResource("Resource_pkn3j")
-bulletEmitInfo = SubResource("Resource_yace3")
+emit = SubResource("Resource_pctrt")
+bulletEmitInfo = SubResource("Resource_irxo7")
 metadata/_custom_type_script = "uid://o7fuqql3uwom"
 
 [sub_resource type="Resource" id="Resource_ffi1c"]
 script = ExtResource("2_xxbf8")
-configs = Array[Object]([SubResource("Resource_hitcfg"), SubResource("Resource_hitcnt"), SubResource("Resource_26oii")])
+configs = Array[Object]([SubResource("Resource_kih0c")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_8b2s5"]
@@ -45,6 +34,7 @@ radius = 20.0
 [node name="NormalBullet" type="RigidBody2D" unique_id=1253472289]
 collision_layer = 2048
 collision_mask = 8
+gravity_scale = 0.0
 contact_monitor = true
 max_contacts_reported = 5
 script = ExtResource("1_ffi1c")

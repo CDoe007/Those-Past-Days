@@ -17,8 +17,11 @@
 [ext_resource type="Script" uid="uid://cwf5kcda1ttn0" path="res://Scripts/Player/StateMachine/States/Jump.cs" id="8_megsn"]
 [ext_resource type="Script" uid="uid://bg2s0ejraulcs" path="res://Scripts/Modifiers/BulletElapsedTimeTimerConfig.cs" id="10_70hv0"]
 [ext_resource type="Script" uid="uid://4sjykw06u0px" path="res://Scripts/Modifiers/BulletDespawnOnCollisionConfig.cs" id="11_8flut"]
+[ext_resource type="Script" uid="uid://dtrrf0j1mucif" path="res://Scripts/Modifiers/BulletHitResponseConfig.cs" id="12_u7x0b"]
 [ext_resource type="Script" uid="uid://dvgvlf4ttuvny" path="res://Scripts/Player/StateMachine/States/Attack.cs" id="13_miouo"]
+[ext_resource type="Script" uid="uid://bkrjnb2dj4n0d" path="res://Scripts/Modifiers/BulletHitCounterConfig.cs" id="13_utwlt"]
 [ext_resource type="Script" uid="uid://b6oojtsrnbk5t" path="res://Scripts/Record/HP.cs" id="14_hp"]
+[ext_resource type="Script" uid="uid://c8c5ad06qx3v4" path="res://Scripts/Modifiers/BulletHomingConfig.cs" id="14_kih0c"]
 [ext_resource type="Script" uid="uid://wkodlopa6egv" path="res://Scripts/Player/Managers/PlayerHealthManager.cs" id="15_health"]
 [ext_resource type="Script" uid="uid://bows2qbi81yoj" path="res://Scripts/Player/Managers/PlayerTakeDamageManager.cs" id="16_takedamage"]
 [ext_resource type="Script" uid="uid://dpxoy4cdnbq0v" path="res://Scripts/Boxes/PlayerHurtbox.cs" id="17_hurtbox"]
@@ -51,6 +54,7 @@ restoreSeconds = 0.1
 
 [sub_resource type="Resource" id="Resource_x63xi"]
 script = ExtResource("8_i2e8t")
+pierceCount = 10
 metadata/_custom_type_script = "uid://ca14imq7recc0"
 
 [sub_resource type="Resource" id="Resource_i2e8t"]
@@ -65,9 +69,21 @@ metadata/_custom_type_script = "uid://bg2s0ejraulcs"
 script = ExtResource("11_8flut")
 metadata/_custom_type_script = "uid://4sjykw06u0px"
 
+[sub_resource type="Resource" id="Resource_wydqa"]
+script = ExtResource("12_u7x0b")
+metadata/_custom_type_script = "uid://dtrrf0j1mucif"
+
+[sub_resource type="Resource" id="Resource_u7x0b"]
+script = ExtResource("13_utwlt")
+metadata/_custom_type_script = "uid://bkrjnb2dj4n0d"
+
+[sub_resource type="Resource" id="Resource_utwlt"]
+script = ExtResource("14_kih0c")
+metadata/_custom_type_script = "uid://c8c5ad06qx3v4"
+
 [sub_resource type="Resource" id="Resource_yoq75"]
 script = ExtResource("3_glx4g")
-configs = Array[Object]([SubResource("Resource_ksbbd"), SubResource("Resource_glx4g"), SubResource("Resource_invincible"), SubResource("Resource_invincible_on_hurt"), SubResource("Resource_hurt_flash"), SubResource("Resource_x63xi"), SubResource("Resource_i2e8t"), SubResource("Resource_qidb7"), SubResource("Resource_70hv0")])
+configs = Array[Object]([SubResource("Resource_ksbbd"), SubResource("Resource_glx4g"), SubResource("Resource_invincible"), SubResource("Resource_invincible_on_hurt"), SubResource("Resource_hurt_flash"), SubResource("Resource_x63xi"), SubResource("Resource_i2e8t"), SubResource("Resource_qidb7"), SubResource("Resource_70hv0"), SubResource("Resource_wydqa"), SubResource("Resource_u7x0b"), SubResource("Resource_utwlt")])
 metadata/_custom_type_script = "uid://cnp26o34h0den"
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3f5jr"]

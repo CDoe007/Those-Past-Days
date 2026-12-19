@@ -25,6 +25,7 @@ public class KnockbackUpdate(Func<double, Vector2> getSpeed, Func<double, bool> 
     {
         modifierContainer = _modifierContainer;
         ElapsedSeconds = 0;
+        EnsureHighestOnlyRule(_modifierContainer);
         knockbackAdd = new KnockbackAdd();
         modifierContainer.AddModifier<ModifierCalculate<KnockbackVelocity>>(knockbackAdd);
     }
@@ -38,5 +39,22 @@ public class KnockbackUpdate(Func<double, Vector2> getSpeed, Func<double, bool> 
 
         _modifierContainer.RemoveModifier<ModifierCalculate<KnockbackVelocity>>(knockbackAdd);
         knockbackAdd = null;
+
+        // 同一容器同时只保留一份规则；最后一个击退叠加离开时连同规则一起清理。
+        if (_modifierContainer.GetComponents<ModifierCalculate<KnockbackVelocity>>().OfType<KnockbackAdd>().Any())
+            return;
+
+        foreach (var rule in _modifierContainer.GetComponents<ModifierRule<ModifierCalculate<KnockbackVelocity>>>()
+                     .OfType<KnockbackAddHighestOnlyRule>().ToArray())
+            _modifierContainer.RemoveModifier<ModifierRule<ModifierCalculate<KnockbackVelocity>>>(rule);
+    }
+
+    static void EnsureHighestOnlyRule(ModifierContainer container)
+    {
+        if (container.GetComponents<ModifierRule<ModifierCalculate<KnockbackVelocity>>>()
+            .OfType<KnockbackAddHighestOnlyRule>().Any())
+            return;
+
+        container.AddModifier<ModifierRule<ModifierCalculate<KnockbackVelocity>>>(new KnockbackAddHighestOnlyRule());
     }
 }

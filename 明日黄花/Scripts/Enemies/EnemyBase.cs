@@ -1,4 +1,4 @@
-﻿using Core.AttributeSet;
+using Core.AttributeSet;
 using Core.ComponentModel;
 
 /// <summary>
@@ -66,6 +66,7 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
     public override void _Ready()
     {
         AddToGroup(GroupName);
+        EnemyRegistry.Register(this);
 
         healthManager = GetNode<EnemyHealthManager>("EnemyHealthManager");
         takeDamage = GetNode<EnemyTakeDamageManager>("EnemyTakeDamageManager");
@@ -84,6 +85,12 @@ public partial class EnemyBase : CharacterBody2D, ICombatant
 
         foreach (var init in ((IModifierContainer)this).GetModifiers<CombatInit>())
             init.OnInit(this);
+    }
+
+    public override void _ExitTree()
+    {
+        EnemyRegistry.Unregister(this);
+        base._ExitTree();
     }
 
     public override void _PhysicsProcess(double delta)

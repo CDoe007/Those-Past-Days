@@ -22,10 +22,7 @@ public class BulletPierce(int pierceCount, float damageDecayPerHit) : BulletHit
 			return;
 
 		// 第 1 次命中不衰减，第 n 次命中乘 (1 - damageDecayPerHit)^(n - 1)。
-		damage = damage with
-		{
-			Amount = damage.Amount * Mathf.Pow(1f - damageDecayPerHit, count - 1),
-		};
+		damage = damage with { Amount = damage.Amount * Mathf.Pow(1f - damageDecayPerHit, count - 1), };
 
 		// 本次命中仍要交付，从下一个目标开始由 IsDespawning 拦截。
 		if (count >= pierceCount)

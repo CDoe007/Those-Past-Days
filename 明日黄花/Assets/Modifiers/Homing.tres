@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModifierContainerConfig" format=3 uid="uid://c1homing7t3s8"]
+
+[ext_resource type="Script" path="res://Scripts/Core/Modifier/ModifierContainerConfig.cs" uid="uid://cnp26o34h0den" id="1_mods"]
+[ext_resource type="Script" path="res://Scripts/Modifiers/BulletHomingConfig.cs" uid="uid://c8c5ad06qx3v4" id="2_homing"]
+
+[sub_resource type="Resource" id="Resource_homing"]
+script = ExtResource("2_homing")
+metadata/_custom_type_script = "uid://c8c5ad06qx3v4"
+turnRate = 240.0
+lockRadius = 320.0
+
+[resource]
+script = ExtResource("1_mods")
+configs = Array[Object]([SubResource("Resource_homing")])
+metadata/_custom_type_script = "uid://cnp26o34h0den"
